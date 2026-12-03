@@ -35,6 +35,9 @@ input,textarea,select{font:inherit;color:inherit}
   color:#3A2B06;font-weight:900;font-size:.9rem;flex:none;
 }
 .top .who{flex:1 1 220px;min-width:0}
+.top .tg-out{flex:none;order:5;margin-left:auto;padding:8px 14px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink-soft,#9AA6BC);font:inherit;font-size:.82rem;font-weight:700}
+.top .tg-out:hover{border-color:#B04A42;color:#F28B82}
 .top .k{font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-dim);font-weight:800}
 .top h1{font-size:1.18rem}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -718,6 +721,18 @@ window.TG=(function(){
   }
   function start(){ TG.resume().then(function(ok){ return ok||auto() }).then(function(ok){ if(ok) done(); else show() },show) }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start); else start();
+  /* Log out: forget the unlocked key on this device, then end the
+     Cloudflare Access session so the next visit asks for the email code. */
+  function wireLogout(){
+    var b=document.getElementById('tgLogout'); if(!b) return;
+    b.addEventListener('click',function(){
+      if(!confirm('Log out of the Trainer\u2019s Guild?')) return;
+      TG.lock();
+      if(location.protocol==='file:'){ location.reload(); return }
+      location.href='/cdn-cgi/access/logout';
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireLogout); else wireLogout();
 })();
 </script>
 <body>
@@ -728,6 +743,7 @@ window.TG=(function(){
     <div class="k">PLE REAP Medicine</div>
     <h1>Trainer&rsquo;s Guild</h1>
   </div>
+  <button type="button" class="tg-out" id="tgLogout" title="Lock the Guild and sign out">&#x23FB; Log out</button>
 
   <nav class="plates" id="plateNav">
     <button data-plate="mcq"><span class="pe">&#9999;&#65039;</span>MCQ Builder</button>

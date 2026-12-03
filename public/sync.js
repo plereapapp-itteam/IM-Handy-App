@@ -124,14 +124,14 @@
     ov.id = 'pleEnrol';
     ov.innerHTML = '<div class="pe-card"><div class="pe-k">PLE REAP Medicine</div>' +
       '<h2>Enter your resident code</h2>' +
-      '<p>Your trainer issues this once. It links your work on this device to your record, ' +
-      'so your progress follows you to another phone or computer.</p>' +
+      '<p>I.M. Handy is for enrolled residents. Enter the code your trainer gave you; ' +
+      'you only do this once on each device, and your progress follows you.</p>' +
       '<form id="peF" autocomplete="off"><input id="peC" placeholder="XXXX-XXXX" spellcheck="false" ' +
       'autocapitalize="characters"><button type="submit" id="peB">Continue</button></form>' +
       '<div class="pe-m" id="peM"></div>' +
-      '<button class="pe-skip" id="peS">Use this device without a code</button></div>';
+      '<div class="pe-note">No code yet? Ask your trainer for one.</div></div>';
     var st = document.createElement('style');
-    st.textContent = '#pleEnrol{position:fixed;inset:0;z-index:99998;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
+    st.textContent = '#pleEnrol{position:fixed;inset:0;z-index:2147483647;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
       '#pleEnrol .pe-card{width:min(430px,100%);text-align:center;background:#141924;border:1px solid #2A3242;border-radius:18px;padding:30px 26px;color:#E8ECF4;font-family:system-ui,sans-serif}' +
       '#pleEnrol .pe-k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F2C14E}' +
       '#pleEnrol h2{margin:6px 0 10px;font-size:1.4rem}' +
@@ -140,8 +140,16 @@
       '#pleEnrol input{flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid #2A3242;background:#0B0E14;color:#E8ECF4;font:inherit;letter-spacing:.12em;text-align:center;text-transform:uppercase}' +
       '#pleEnrol button[type=submit]{padding:11px 18px;border-radius:11px;border:0;cursor:pointer;font-weight:700;background:#F2C14E;color:#0B0E14}' +
       '#pleEnrol .pe-m{min-height:20px;margin-top:12px;font-size:.84rem;color:#B04A42}' +
-      '#pleEnrol .pe-skip{margin-top:16px;background:none;border:0;color:#9AA6BC;font-size:.8rem;text-decoration:underline;cursor:pointer}';
+      '#pleEnrol .pe-note{margin-top:14px;font-size:.8rem;color:#6B7690}';
     document.head.appendChild(st); document.body.appendChild(ov);
+    /* The app opens its own pop-ups (welcome, tours) at the top z-index too.
+       Until the resident is enrolled, keep this screen the last thing in the
+       page so it always sits above them. */
+    var keepTop = new MutationObserver(function () {
+      if (ov.parentNode && document.body.lastElementChild !== ov) document.body.appendChild(ov);
+    });
+    keepTop.observe(document.body, { childList: true });
+    var close = function () { keepTop.disconnect(); ov.remove(); st.remove() };
     var f = ov.querySelector('#peF'), c = ov.querySelector('#peC'), m = ov.querySelector('#peM');
     c.focus();
     f.addEventListener('submit', function (e) {
@@ -151,13 +159,9 @@
       m.style.color = '#9AA6BC'; m.textContent = 'Checking…';
       api('/api/enrol', { method: 'POST', body: { code: v } }).then(function (j) {
         lsSet(K_CODE, v); lsSet(K_WHO, JSON.stringify(j.resident));
-        me = j.resident; ov.remove(); st.remove();
+        me = j.resident; close();
         start();
       }).catch(function (err) { m.style.color = '#B04A42'; m.textContent = err.message });
-    });
-    ov.querySelector('#peS').addEventListener('click', function () {
-      /* nothing syncs, everything still works; they can enrol later */
-      lsSet(K_CODE, ''); ov.remove(); st.remove();
     });
   }
 
@@ -219,11 +223,8 @@
   };
 
   function boot() {
-    if (!code()) {
-      /* a blank code means they chose to work locally; do not nag */
-      if (lsGet(K_CODE) === null) askForCode();
-      return;
-    }
+    /* a code is required: no code, no app */
+    if (!code()) { askForCode(); return }
     api('/api/enrol', { method: 'POST', body: { code: code() } }).then(function (j) {
       me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); start();
     }).catch(function (e) {
