@@ -1,0 +1,382 @@
+(function(){function post(o){o.ple27=1;o.k=PLE27K;try{parent.postMessage(o,'*')}catch(e){}}
+function h(){post({h:Math.ceil(document.body.getBoundingClientRect().height)+8})}
+try{new ResizeObserver(h).observe(document.body)}catch(e){setInterval(h,800)}
+window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ple27)return;
+ if(d.pc)document.documentElement.style.setProperty('--pc',d.pc);
+ if('dark' in d)document.documentElement.classList.toggle('dark',!!d.dark);
+ if(d.go){var b=document.querySelector('.plate-btn[data-target="'+d.go+'"]');if(b&&!b.classList.contains('active')){window.__q=1;b.click();window.__q=0}}h()});
+[].forEach.call(document.querySelectorAll('.plate-btn'),function(b){b.addEventListener('click',function(){post({seen:b.getAttribute('data-target')});if(!window.__q)post({active:b.getAttribute('data-target')});setTimeout(h,60)})});
+window.addEventListener('load',h);post({ready:1});h()})();
+
+/* highlighter (Blueprint Modular Sheets only) */
+(function(){var MODE=null, SKIP='script,style,svg,button,input,textarea,select,.vz-card,.plate-header,[data-nohl]', KEY='ple27hl:'+PLE27K+':';
+function post(o){o.ple27=1;o.k=PLE27K;try{parent.postMessage(o,'*')}catch(e){}}
+function plates(){return [].slice.call(document.querySelectorAll('article.plate[id]')).filter(function(a){return !/^(quiz|cover|toc)/.test(a.id)})}
+function activePlate(){var ps=plates();for(var i=0;i<ps.length;i++){if(ps[i].style.display!=='none'&&ps[i].offsetParent!==null)return ps[i]}return null}
+function walker(root){return document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;if(!p||!n.nodeValue)return NodeFilter.FILTER_REJECT;if(p.closest&&p.closest(SKIP))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}})}
+function texts(root){var w=walker(root),a=[],n;while((n=w.nextNode()))a.push(n);return a}
+function serialize(art){var off=0,out=[],cur=null;texts(art).forEach(function(n){var m=n.parentNode.closest('mark.uh'),L=n.nodeValue.length;if(m){var c=m.getAttribute('data-c'),g=m.getAttribute('data-g');if(cur&&cur[2]===c&&cur[3]===g&&cur[1]===off)cur[1]=off+L;else{cur=[off,off+L,c,g];out.push(cur)}}off+=L});
+  try{if(out.length)localStorage.setItem(KEY+art.id,JSON.stringify(out.map(function(r){return [r[0],r[1],r[2],r[3]]})));else localStorage.removeItem(KEY+art.id)}catch(e){}
+  post({hlCount:out.length})}
+function wrapRange(art,s,e,c,g){var off=0;texts(art).forEach(function(n){var L=n.nodeValue.length,a=Math.max(s,off),b=Math.min(e,off+L);if(a<b&&!n.parentNode.closest('mark.uh')){var t=n;if(a>off)t=t.splitText(a-off);if(b<off+L)t.splitText(b-a);var m=document.createElement('mark');m.className='uh uh-'+c;m.setAttribute('data-c',c);m.setAttribute('data-g',g);t.parentNode.insertBefore(m,t);m.appendChild(t)}off+=L})}
+function unwrap(m){var p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m);p.normalize()}
+function restore(){plates().forEach(function(art){var r=null;try{r=JSON.parse(localStorage.getItem(KEY+art.id)||'null')}catch(e){}if(r&&r.length)r.forEach(function(x){wrapRange(art,x[0],x[1],x[2],x[3]||String(x[0]))})})}
+function offsetOf(art,node,o){var off=0,ns=texts(art);for(var i=0;i<ns.length;i++){if(ns[i]===node)return off+o;off+=ns[i].nodeValue.length}return -1}
+function rangeOffsets(art,r){var ns=texts(art),off=0,s=-1,e=-1;for(var i=0;i<ns.length;i++){var n=ns[i],L=n.nodeValue.length;if(r.intersectsNode(n)){var a=(n===r.startContainer)?r.startOffset:0,b=(n===r.endContainer)?r.endOffset:L;if(s<0)s=off+a;e=off+b}off+=L}return s>=0&&e>s?[s,e]:null}
+function apply(){if(!MODE||MODE==='erase')return;var sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;var r=sel.getRangeAt(0),art=activePlate();if(!art||!art.contains(r.commonAncestorContainer))return;
+  var o=rangeOffsets(art,r);sel.removeAllRanges();if(!o)return;
+  /* remove overlapped highlights first, then re-add the parts outside the new range */
+  var keep=[];[].slice.call(art.querySelectorAll('mark.uh')).forEach(function(m){var ns=texts(m);if(!ns.length)return;var ms=offsetOf(art,ns[0],0),me=offsetOf(art,ns[ns.length-1],ns[ns.length-1].nodeValue.length);if(me>o[0]&&ms<o[1]){if(ms<o[0])keep.push([ms,o[0],m.getAttribute('data-c'),m.getAttribute('data-g')]);if(me>o[1])keep.push([o[1],me,m.getAttribute('data-c'),m.getAttribute('data-g')]);unwrap(m)}});
+  wrapRange(art,o[0],o[1],MODE,String(Date.now()));keep.forEach(function(k){wrapRange(art,k[0],k[1],k[2],k[3])});serialize(art)}
+document.addEventListener('mouseup',function(){setTimeout(apply,0)});
+document.addEventListener('touchend',function(){setTimeout(apply,350)});
+document.addEventListener('click',function(e){if(MODE!=='erase')return;var m=e.target.closest&&e.target.closest('mark.uh');if(!m)return;e.preventDefault();e.stopPropagation();var art=m.closest('article'),g=m.getAttribute('data-g');[].slice.call(art.querySelectorAll('mark.uh[data-g="'+g+'"]')).forEach(unwrap);serialize(art)},true);
+window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ple27)return;
+  if('hl' in d){MODE=d.hl||null;var h=document.documentElement;h.classList.toggle('hl-on',!!MODE&&MODE!=='erase');h.classList.toggle('hl-erase',MODE==='erase');['y','r','b'].forEach(function(c){h.classList.toggle('hl-'+c,MODE===c)})}
+  if(d.hlClear){var a=activePlate();if(a){[].slice.call(a.querySelectorAll('mark.uh')).forEach(unwrap);serialize(a)}}
+  if(d.hlAsk){var a2=activePlate();post({hlCount:a2?a2.querySelectorAll('mark.uh').length:0})}});
+function start(){restore();var a=activePlate();post({hlCount:a?a.querySelectorAll('mark.uh').length:0})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+
+
+
+;/* search finder: open at the words the student searched for, mark them and report where they are */
+(function(){function post(o){o.ple27=1;o.k=PLE27K;try{parent.postMessage(o,'*')}catch(e){}}
+var st=document.createElement('style');st.textContent='mark.sfind{background:#FFE066;color:inherit;border-radius:3px;box-shadow:0 0 0 3px rgba(255,200,0,.5);transition:background 1.5s,box-shadow 1.5s}mark.sfind.fade{background:transparent;box-shadow:none}';(document.head||document.documentElement).appendChild(st);
+function shown(el){return !!(el&&el.getClientRects().length)}
+function nodes(root,t){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;if(!p||(p.closest&&p.closest('script,style,button,.toolbar,.jump-box')))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}}),n,a=[];
+  while((n=w.nextNode())){var i=n.nodeValue.toLowerCase().replace(/[‐-―]/g,'-').replace(/[‘’]/g,"'").indexOf(t);if(i>=0)a.push([n,i])}return a}
+function find(q){q=String(q||'').toLowerCase().trim();if(!q)return;
+  var arts=[].slice.call(document.querySelectorAll('article.plate')).filter(function(a){return a.style.display!=='none'&&shown(a)}),root=arts[0]||document.body;
+  var tries=[q].concat(q.split(' ').filter(function(x){return x.length>2}).sort(function(a,b){return b.length-a.length})),hit=null,len=0;
+  for(var k=0;k<tries.length&&!hit;k++){var A=nodes(root,tries[k]);if(!A.length)continue;
+    hit=A.filter(function(x){return shown(x[0].parentNode)})[0]||A[0];len=tries[k].length}
+  if(!hit){post({fy:-1});return}
+  var n=hit[0];for(var p=n.parentNode;p&&p!==document.body;p=p.parentNode){if(p.tagName==='DETAILS')p.open=true}
+  var r=n.splitText(hit[1]);r.splitText(len);var m=document.createElement('mark');m.className='sfind';r.parentNode.insertBefore(m,r);m.appendChild(r);
+  setTimeout(function(){var el=shown(m)?m:m.parentNode;while(el&&!shown(el))el=el.parentNode;var y=el?el.getBoundingClientRect().top+(window.scrollY||0):0;post({h:Math.ceil(document.body.getBoundingClientRect().height)+8});post({fy:Math.max(0,Math.round(y))})},120);
+  setTimeout(function(){m.classList.add('fade')},4500);
+  setTimeout(function(){var pp=m.parentNode;if(!pp)return;while(m.firstChild)pp.insertBefore(m.firstChild,m);pp.removeChild(m);pp.normalize()},6500)}
+window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ple27||!d.find)return;setTimeout(function(){find(d.find)},160)})})();
+
+;
+/* ===== Keep every discussion as flowing prose =====
+   The sheet's own pass turns each sub-topic into a collapsible card.
+   That pass is skipped here, and anything it already built is flattened
+   back into a heading followed by the points beneath it.               */
+(function(){
+'use strict';
+var CH=null;
+
+function flatten(){
+  [].forEach.call(document.querySelectorAll('.imh-disc'),function(d){
+    /* tell the card builder this one is already handled */
+    d.dataset.ix='1';
+
+    /* if it ran first, undo it */
+    [].forEach.call(d.querySelectorAll('details.imh-card'),function(c){
+      var sum=c.querySelector('summary');
+      var title='';
+      if(sum){
+        var parts=[].filter.call(sum.children,function(n){
+          return !n.classList.contains('ix-n')&&!n.classList.contains('ix-car');
+        });
+        title=parts.length?parts.map(function(n){return n.innerHTML}).join(' '):sum.textContent;
+      }
+      var frag=document.createDocumentFragment();
+      if(title&&title.trim()){
+        var h=document.createElement('h5');
+        h.className='sd-sub';
+        h.innerHTML=title.trim();
+        frag.appendChild(h);
+      }
+      [].slice.call(c.children).forEach(function(n){
+        if(n.tagName==='SUMMARY')return;
+        if(n.classList&&n.classList.contains('ix-got'))return;
+        frag.appendChild(n);
+      });
+      c.parentNode.replaceChild(frag,c);
+    });
+
+    /* the original headings, when the builder never got to them */
+    [].forEach.call(d.querySelectorAll('h5.imh-sub'),function(h){
+      h.classList.add('sd-sub');
+    });
+
+    [].forEach.call(d.querySelectorAll('.ix-meter,.ix-tools,.ix-got'),function(n){n.remove()});
+  });
+  [].forEach.call(document.querySelectorAll('.ix-prog'),function(b){b.remove()});
+}
+
+function run(){try{flatten()}catch(e){}}
+
+run();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);
+window.addEventListener('load',run);
+[0,60,200,500,1200,2500,5000].forEach(function(t){setTimeout(run,t)});
+
+/* the sheet builds lazily, so watch for the chapter appearing */
+try{
+  new MutationObserver(function(){run()})
+    .observe(document.body,{childList:true,subtree:true});
+}catch(e){}
+})();
+
+;
+;
+;
+;/* ===== Checkpoints: line icons in place of the emoji ===== */
+(function(){
+'use strict';
+var NS='http://www.w3.org/2000/svg';
+var D={
+  /* a dart: point top-right, barrel, flight and tail */
+  dart:'M21.2 2.8L6.9 17.1M16.3 5.9l1.8 1.8M14.9 7.3l1.8 1.8M13.5 8.7l1.8 1.8M6.9 17.1L2.1 15.7l1.4 4.8 4.8 1.4-1.4-4.8zM3.5 20.5L1.6 22.4',
+  shuffle:'M3.6 6.6h3.2l9.6 10.8h3.8M3.6 17.4h3.2l3.4-3.9M14.6 7.3l1.8-.7 1.6 9M16.6 3.9l3.6 2.7-3.6 2.7M16.6 14.7l3.6 2.7-3.6 2.7',
+  refresh:'M20.2 12a8.2 8.2 0 1 1-2.4-5.8M20.2 4.2V11h-6.6',
+  table:'M3.6 4.8h16.8v14.4H3.6zM3.6 9.6h16.8M3.6 14.4h16.8M9.6 4.8v14.4'
+};
+function ico(id,cls){
+  var s=document.createElementNS(NS,'svg');
+  s.setAttribute('class','cp-i'+(cls?' '+cls:''));
+  s.setAttribute('viewBox','0 0 24 24');
+  s.setAttribute('aria-hidden','true');
+  var p=document.createElementNS(NS,'path');
+  p.setAttribute('d',D[id]);
+  s.appendChild(p);
+  return s;
+}
+var EM={'🧠':'dart','🔀':'shuffle','↺':'refresh',
+        '↻':'refresh','📋':'table','🃏':'table'};
+var RE=/(🧠|🔀|↺|↻|📋|🃏)️?/;
+
+function swap(root){
+  [].forEach.call((root||document).querySelectorAll('.ix-check .ix-h, .ix-check .ix-row button'),
+  function(el){
+    if(el.querySelector('.cp-i'))return;
+    var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null), hits=[], n;
+    while((n=w.nextNode())){ if(RE.test(n.nodeValue))hits.push(n) }
+    hits.forEach(function(t){
+      var s=t.nodeValue, m=RE.exec(s);
+      if(!m)return;
+      var frag=document.createDocumentFragment();
+      if(m.index>0)frag.appendChild(document.createTextNode(s.slice(0,m.index)));
+      frag.appendChild(ico(EM[m[1]]));
+      var rest=s.slice(m.index+m[0].length).replace(/^\s+/,' ');
+      if(rest)frag.appendChild(document.createTextNode(rest));
+      t.parentNode.replaceChild(frag,t);
+    });
+    /* a header with no emoji still gets its mark */
+    if(el.classList.contains('ix-h')&&!el.querySelector('.cp-i'))
+      el.insertBefore(ico('dart'),el.firstChild);
+  });
+}
+
+function run(){try{swap(document)}catch(e){}}
+run();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);
+window.addEventListener('load',run);
+[200,700,1800,4000].forEach(function(t){setTimeout(run,t)});
+try{
+  new MutationObserver(function(){run()}).observe(document.body,{childList:true,subtree:true});
+}catch(e){}
+})();
+/* @@READ-LAYER-JS@@ */
+/* ====================================================================
+   READING LAYER -- yield weighting + Core/Full reading mode.
+   Adds no content and removes none.  A line is only ever dimmed or,
+   in Core mode, folded behind a visible one-tap reveal.
+   ==================================================================== */
+(function () {
+'use strict';
+
+/* --- what counts as a line that carries a retrievable fact ---------- */
+/* -ercept, not -cept: a bare 'cept' also matches except/accept/concept */
+var DRUG = /\b\w{4,}(?:cillin|mycin|micin|cycline|azole|statin|pril|sartan|olol|dipine|parin|mab|nib|zosin|triptan|prazole|vir|floxacin|ercept|caine|barbital|azepam|tidine|setron|conazole|navir|tinib|ciclib)\b/i;
+/* a unit only counts when a number is actually attached to it */
+var UNIT = /\d\s*(?:mg|g|mcg|µg|ng|mL|dL|L|mmol|mEq|mOsm|mmHg|cmH2O|kg|lb|IU|U\/L|%)\b/i;
+/* high-signal only -- 'diagnosis', 'indicated', 'stage' and 'class' were
+   dropped: they appear in almost every line of a medical text and so
+   carry no discriminating power */
+var CRIT = /\b(?:criteri(?:on|a)|threshold|cut-?off|first-?line|second-?line|drug of choice|treatment of choice|pathognomonic|hallmark|triad|tetrad|most common|commonest|gold standard|contraindicat\w*|prophylax\w*|risk factors?|dose|dosing|regimen|mainstay|definitive treatment)\b/i;
+
+/* ---- bold is only a signal where bold is used sparingly --------------
+   Units differ in house style: Infectious Diseases emphasises every
+   organism name, so 87% of its lines carry <strong> and the tag tells
+   you nothing.  Neurology bolds 17% of lines, where it is a real cue.
+   So the density is measured per unit and the signal is dropped when it
+   stops discriminating.                                              */
+var useBold = null;
+
+/* Decide on the OUTCOME, not on a proxy: keep the bold signal only if
+   the classification it produces still separates the unit.  If counting
+   bold would leave more than ~68% of lines marked key, the signal has
+   stopped discriminating in this unit and is dropped. */
+function decideBold() {
+  var li = document.querySelectorAll('.imh-disc .imh-pts>li');
+  if (li.length < 300) return null;          /* too early to judge */
+  var withBold = 0;
+  for (var i = 0; i < li.length; i++) {
+    if (li[i].querySelector('strong,b') || core0(li[i])) withBold++;
+  }
+  return (withBold / li.length) <= 0.68;
+}
+
+/* the signal set with bold excluded */
+function core0(li) {
+  var t = li.textContent || '';
+  var n = t.trim().split(/\s+/).length;
+  if (n <= 12) return true;
+  if (/\d/.test(t)) return true;
+  if (UNIT.test(t)) return true;
+  if (DRUG.test(t)) return true;
+  if (CRIT.test(t)) return true;
+  return false;
+}
+
+function isCore(li) {
+  /* an emphasised term is an author signal that this line matters --
+     but only in a unit that uses emphasis selectively */
+  if (useBold !== false && li.querySelector('strong,b')) return true;
+  var t = li.textContent || '';
+  var n = t.trim().split(/\s+/).length;
+  if (n <= 12) return true;              /* short lines are punchy facts */
+  if (/\d/.test(t)) return true;         /* any figure at all */
+  if (UNIT.test(t)) return true;
+  if (DRUG.test(t)) return true;
+  if (CRIT.test(t)) return true;
+  return false;
+}
+
+/* --- 1. weight every discussion line -------------------------------- */
+function weigh(root) {
+  /* settle the bold question once the unit is in the DOM; if the answer
+     arrives after some lists were already weighed, clear them and redo */
+  if (useBold === null) {
+    var v = decideBold();
+    if (v !== null) {
+      useBold = v;
+      [].forEach.call(document.querySelectorAll('.imh-disc .imh-pts[data-rd]'),
+        function (ul) {
+          ul.removeAttribute('data-rd');
+          [].forEach.call(ul.querySelectorAll('li[data-y]'), function (li) {
+            li.removeAttribute('data-y');
+          });
+        });
+      [].forEach.call(document.querySelectorAll('.imh-more'), function (b) {
+        if (b.parentNode) b.parentNode.removeChild(b);
+      });
+      [].forEach.call(document.querySelectorAll('.rd-bar'), function (b) {
+        if (b.parentNode) b.parentNode.removeChild(b);
+      });
+      [].forEach.call(document.querySelectorAll('article[data-rdbar]'),
+        function (a) { a.removeAttribute('data-rdbar'); });
+    }
+  }
+
+  var lists = (root || document).querySelectorAll('.imh-disc .imh-pts');
+  [].forEach.call(lists, function (ul) {
+    if (ul.dataset.rd === '1') return;
+    ul.dataset.rd = '1';
+    var soft = 0;
+    [].forEach.call(ul.children, function (li) {
+      if (li.tagName !== 'LI') return;
+      if (isCore(li)) li.setAttribute('data-y', '1');
+      else soft++;
+    });
+    if (soft > 0) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'imh-more';
+      b.setAttribute('aria-expanded', 'false');
+      b.textContent = '+ ' + soft + (soft === 1 ? ' background line'
+                                                : ' background lines');
+      b.addEventListener('click', function () {
+        var open = ul.classList.toggle('rd-open');
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.textContent = open
+          ? 'hide background'
+          : '+ ' + soft + (soft === 1 ? ' background line'
+                                      : ' background lines');
+      });
+      if (ul.parentNode) ul.parentNode.insertBefore(b, ul.nextSibling);
+    }
+  });
+}
+
+/* --- 2. the Core / Full control ------------------------------------- */
+var KEY = 'rdmode';
+function mode() {
+  try { return localStorage.getItem(KEY) || 'full'; } catch (e) { return 'full'; }
+}
+function setMode(m) {
+  try { localStorage.setItem(KEY, m); } catch (e) {}
+  document.documentElement.setAttribute('data-read', m);
+  [].forEach.call(document.querySelectorAll('.rd-seg button'), function (b) {
+    b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false');
+  });
+}
+
+function bar(root) {
+  var arts = (root || document).querySelectorAll('article');
+  [].forEach.call(arts, function (a) {
+    if (a.dataset.rdbar === '1') return;
+    if (!a.querySelector('.imh-disc .imh-pts')) return;
+    a.dataset.rdbar = '1';
+
+    var core = a.querySelectorAll('.imh-pts>li[data-y]').length;
+    var all = a.querySelectorAll('.imh-pts>li').length;
+    if (!all) return;
+
+    var d = document.createElement('div');
+    d.className = 'rd-bar';
+    d.innerHTML =
+      '<span class="rd-lab">Reading</span>' +
+      '<span class="rd-seg">' +
+      '<button type="button" data-m="core">Core</button>' +
+      '<button type="button" data-m="full">Full</button>' +
+      '</span>' +
+      '<span class="rd-note">' + core + ' key lines of ' + all + '</span>';
+
+    [].forEach.call(d.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () { setMode(b.dataset.m); });
+    });
+
+    var h = a.querySelector('.plate-header');
+    var anchor = a.querySelector('.lb-talk');
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(d, anchor.nextSibling);
+    } else if (h && h.parentNode) {
+      h.parentNode.insertBefore(d, h.nextSibling);
+    } else {
+      a.insertBefore(d, a.firstChild);
+    }
+  });
+  setMode(mode());
+}
+
+/* --- 3. idempotent, debounced runner -------------------------------- */
+var pending = 0;
+function run() {
+  try { weigh(document); bar(document); } catch (e) {}
+}
+function queue() {
+  if (pending) return;
+  pending = setTimeout(function () { pending = 0; run(); }, 90);
+}
+
+run();
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', run);
+window.addEventListener('load', run);
+[0, 120, 400, 900, 2000, 4000].forEach(function (t) { setTimeout(run, t); });
+
+try {
+  new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      if (muts[i].addedNodes && muts[i].addedNodes.length) { queue(); return; }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+} catch (e) {}
+})();

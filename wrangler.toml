@@ -1,0 +1,39 @@
+name = "im-handy-app"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Keeps the free *.workers.dev address on for testing. Trainer routes are
+# safe there too: the Worker only accepts a verified Access token.
+workers_dev = true
+preview_urls = false
+
+# Both apps are served from here: / is I.M. Handy, /guild/ is the Guild.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Without this the asset router answers first and /api/* would 404 against
+# a file that does not exist.
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "im-data-base"
+database_id = "PASTE_YOUR_NEW_D1_DATABASE_ID_HERE"
+
+# Cloudflare Access (Zero Trust) for the Trainer's Guild.
+# ACCESS_TEAM_DOMAIN: Zero Trust -> Settings -> Custom Pages -> Team domain
+#                     e.g. "plereap.cloudflareaccess.com"
+# ACCESS_AUD:         Zero Trust -> Access -> Applications -> (your app)
+#                     -> Overview -> Application Audience (AUD) Tag
+[vars]
+ACCESS_TEAM_DOMAIN = "PASTE_TEAM_DOMAIN.cloudflareaccess.com"
+ACCESS_AUD = "PASTE_AUD_TAG"
+
+# Optional: serve from your own domain instead of / as well as workers.dev.
+# Uncomment and change the hostname (the domain must already be on Cloudflare).
+# routes = [
+#   { pattern = "app.ple-reap.site", custom_domain = true }
+# ]
+
+[observability]
+enabled = true

@@ -1,0 +1,467 @@
+/* PLE REAP main-theme skin for Modular Sheets (injected) */
+:root{--pc:#0369A1;--serif:'Century Gothic','Jost','Avenir Next','Segoe UI',Arial,sans-serif;--sans:'Century Gothic','Jost','Avenir Next','Segoe UI',Arial,sans-serif;
+  --ink:#16202B;--ink-soft:#3F4D5A;--paper:#F4F6FA;--panel:#FFFFFF;--line:#CBD3DF;--gold:#8A6410;--gold-bg:#FBF0CF}
+html.dark{color-scheme:dark;--ink:#EEF2FA;--ink-soft:#B9C3DA;--paper:#0F172C;--panel:#141D36;--line:#2B3757;--gold:#F2C14E;--gold-bg:#3A2E10;
+  --up:#FF8A7A;--down:#7DB7F0;--D:#8CC4E6;--D-bg:#17324A;--C:#7FD9A0;--C-bg:#133A25;--PHI:#6FE0D2;--PHI-bg:#0F3A37;--P:#FF9C8F;--P-bg:#45191A;
+  --artery:#FF9C8F;--artery-bg:#45191A;--vein:#8CC4E6;--vein-bg:#17324A;--muscle:#E0A98C}
+html,body{background:transparent!important;min-height:0!important;height:auto!important}
+body{overflow:hidden;font-size:15px}
+.rail,.m-btn,#scrollBar,footer.plate-foot,.ple-brand{display:none!important}
+.app{display:block!important;min-height:0!important}
+main{padding:4px 4px 26px!important;max-width:none!important;margin:0!important}
+.cover-page{min-height:0!important;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:26px!important;box-shadow:0 5px 0 color-mix(in srgb,var(--pc) 22%,transparent)}
+.cover-title{font-size:clamp(28px,5vw,44px)!important;color:var(--ink)}
+.cover-kicker{color:color-mix(in srgb,var(--pc) 62%,var(--ink))!important;font-weight:700;letter-spacing:.14em!important;text-transform:uppercase}
+h1,h2,h3,h4,.cover-title,.block-title,.roman,caption{font-weight:700!important}
+.plate-header{align-items:center!important;background:linear-gradient(135deg,var(--region,var(--pc)),color-mix(in srgb,var(--region,var(--pc)) 68%,#000));color:#fff;border:2px solid color-mix(in srgb,var(--region,var(--pc)) 55%,#000)!important;border-radius:16px;padding:14px 20px!important;box-shadow:0 6px 0 color-mix(in srgb,var(--region,var(--pc)) 50%,#000);margin-bottom:22px!important}
+.plate-header h2,.plate-header .eyebrow,.plate-header .tos,.plate-header .roman,.plate-header .titles *{color:#fff!important}
+.plate-header .eyebrow{letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.plate-header .tos{opacity:.92}
+.plate-badge .icon-ring{background:rgba(255,255,255,.18)!important;border:2px solid rgba(255,255,255,.5)!important}
+.plate-header .pct-badge{background:#F2C14E!important;color:#221803!important}
+section.block{background:var(--panel);border:2px solid color-mix(in srgb,var(--region,var(--pc)) 30%,var(--line));border-radius:14px;padding:0 18px 16px;margin-bottom:22px!important;box-shadow:0 5px 0 color-mix(in srgb,var(--region,var(--pc)) 20%,transparent);overflow:hidden}
+section.block section.block{box-shadow:none;border-width:1px}
+h3.block-title{background:var(--region,var(--pc));color:#fff!important;margin:0 -18px 14px!important;padding:10px 18px!important;border:0!important;font-size:16px!important}
+h3.block-title::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#F2C14E}
+h3.block-title *{color:#fff!important}
+.table-wrap{border:2px solid color-mix(in srgb,var(--region,var(--pc)) 35%,var(--line))!important;border-radius:12px!important}
+table caption{background:color-mix(in srgb,var(--region,var(--pc)) 14%,var(--panel))!important;color:var(--ink)}
+th{background:var(--region,var(--pc))!important;color:#fff!important;border-bottom:0!important;letter-spacing:.06em;text-transform:uppercase;font-size:11px!important}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--region,var(--pc)) 5%,var(--panel))}
+tr:hover td{background:color-mix(in srgb,var(--region,var(--pc)) 12%,var(--panel))!important}
+.tag{border-radius:6px!important}
+.eq-card,.trap-card,.pq-card,.diagram-box,.danger-card,.entity,.org,.tos-chip,.histo-item,.organ{border-radius:12px!important}
+.eq-card,.diagram-box{border-width:2px!important;border-left-width:8px!important}
+.trap-card{border-left-width:8px!important}
+.tos-chip{border-width:2px!important;font-weight:600}
+button,select,input{font-family:var(--sans)}
+html.dark mark.hl{background:#F2C14E}
+html.dark tr:hover td{background:#1B2748!important}
+html.dark table caption,html.dark .cover-page{color:var(--ink)}
+
+.toc-list .toc-title,.toc-list .toc-desc{display:block!important}
+.toc-list .toc-desc{margin-top:3px!important;line-height:1.45}
+.toc-list li{background:var(--panel);border:2px solid var(--line)!important;border-radius:12px;padding:12px 14px!important;margin-bottom:8px;gap:14px!important}
+.toc-list .toc-num{color:color-mix(in srgb,var(--pc) 62%,var(--ink))!important;font-weight:700}
+.plate-header .titles{min-width:0}
+.plate-header .tos{margin-left:14px}
+.facts-sub{margin-top:12px}
+mark.uh{padding:0 1px;border-radius:3px;color:#111!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.uh *{color:#111!important}
+mark.uh-y{background:#FFE45C!important}mark.uh-r{background:#FF9B9B!important}mark.uh-b{background:#9CCBFF!important}
+html.hl-on article.plate{cursor:text}
+html.hl-y ::selection{background:#FFE45C;color:#111}html.hl-r ::selection{background:#FF9B9B;color:#111}html.hl-b ::selection{background:#9CCBFF;color:#111}
+html.hl-erase mark.uh{cursor:pointer;outline:2px dashed #444;outline-offset:1px}
+html.hl-erase mark.uh:hover{opacity:.55}
+
+/* ---- teaching narrative ---- */
+.lb-talk{ margin:22px 0 14px !important; padding:16px 20px !important; border-radius:14px !important;
+  background:#FFFDF7 !important; color:#1B2730 !important; border:1.5px solid #E2D3AE !important; border-left:5px solid #C9A85A !important;
+  box-shadow:0 2px 10px rgba(0,0,0,.10) !important; font-size:15.5px !important; line-height:1.75 !important; text-shadow:none !important; opacity:1 !important; }
+.lb-talk p, .lb-talk strong, .lb-talk em{ margin:0; color:#1B2730 !important; }
+.lb-talk.lb-open{ background:#FBF3DE !important; border-color:#D9C08A !important; border-left:6px solid #B48A3A !important; font-size:16px !important; }
+.lb-talk.lb-close{ background:#F3F7FA !important; border:1.5px dashed #9FB3C2 !important; border-left:6px solid #5B7A90 !important; }
+.lb-talk.lb-sub{ margin:16px 0 10px !important; padding:12px 16px !important; font-size:15px !important; background:#FFFFFF !important; }
+.lb-talk.lb-open::before, .lb-talk.lb-close::before{ display:block; font-size:11.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; }
+.lb-talk.lb-open::before{ content:"Before you begin"; color:#8A5E12 !important; }
+.lb-talk.lb-close::before{ content:"Where you are now"; color:#3D5A6E !important; }
+@media print{ .lb-talk{ break-inside:avoid; box-shadow:none !important; } }
+/* Kuwago, the teacher */
+@keyframes owbob{0%,100%{filter:drop-shadow(0 0 1px rgba(242,193,78,.25))}50%{filter:drop-shadow(0 0 9px rgba(242,193,78,.95)) drop-shadow(0 0 3px rgba(255,236,170,.9))}}
+html body .lb-talk{position:relative !important;padding-left:84px !important;min-height:84px}
+html body .lb-talk::after{content:"";width:1em;height:1em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:14px;font-size:46px;line-height:1;display:block;transform-origin:50% 90%;animation:owbob 3.6s ease-in-out infinite}
+html body .lb-talk.lb-sub{padding-left:70px !important;min-height:64px} html body .lb-talk.lb-sub::after{left:16px;top:10px;font-size:36px}
+html body .lb-talk.lb-open::before{content:"Kuwago · before you begin"} html body .lb-talk.lb-close::before{content:"Kuwago · where you are now"}
+html body .lb-ck-tag::before{content:"";width:1em;height:1em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;display:inline-block;font-size:36px;line-height:1;margin-right:8px;vertical-align:middle;transform-origin:50% 90%;animation:owbob 3.6s ease-in-out infinite}
+@media (max-width:560px){html body .lb-talk{padding-left:18px !important;padding-top:66px !important}html body .lb-talk::after{left:calc(50% - 22px);top:10px;font-size:42px}html body .lb-talk.lb-sub{padding-left:16px !important}}
+html body div.lb-talk:nth-of-type(7n+1)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+2)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+3)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+4)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+5)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+6)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}html body div.lb-talk:nth-of-type(7n+7)::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22l%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20in%3D%22SourceAlpha%22%20stdDeviation%3D%222.6%22%20result%3D%22b%22/%3E%3CfeSpecularLighting%20in%3D%22b%22%20surfaceScale%3D%225%22%20specularConstant%3D%22.85%22%20specularExponent%3D%2222%22%20lighting-color%3D%22%23fff%22%20result%3D%22s%22%3E%3CfePointLight%20x%3D%2220%22%20y%3D%22-30%22%20z%3D%2270%22/%3E%3C/feSpecularLighting%3E%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%20result%3D%22s2%22/%3E%3CfeDiffuseLighting%20in%3D%22b%22%20surfaceScale%3D%224%22%20diffuseConstant%3D%221%22%20lighting-color%3D%22%23fff%22%20result%3D%22d%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2255%22/%3E%3C/feDiffuseLighting%3E%3CfeComposite%20in%3D%22SourceGraphic%22%20in2%3D%22d%22%20operator%3D%22arithmetic%22%20k1%3D%221.15%22%20k2%3D%220%22%20k3%3D%220%22%20k4%3D%220%22%20result%3D%22sh%22/%3E%3CfeComposite%20in%3D%22s2%22%20in2%3D%22sh%22%20operator%3D%22arithmetic%22%20k1%3D%220%22%20k2%3D%22.55%22%20k3%3D%221%22%20k4%3D%220%22%20result%3D%22lit%22/%3E%3CfeComposite%20in%3D%22lit%22%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%2240%25%22%20cy%3D%2232%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFBEF%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23F3E3BC%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9BE84%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FCE7A6%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23D4A437%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%238A6214%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23E9C35E%22/%3E%3C/linearGradient%3E%3Cfilter%20id%3D%22ds%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222.2%22%20stdDeviation%3D%222.2%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.35%22/%3E%3C/filter%3E%3CradialGradient%20id%3D%22g%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%22.35%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg%20filter%3D%22url%28%23ds%29%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2244%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22url%28%23r%29%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2238.5%22%20fill%3D%22none%22%20stroke%3D%22%23C9A85A%22%20stroke-width%3D%22.8%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2288%22%20rx%3D%2222%22%20ry%3D%223.5%22%20fill%3D%22url%28%23g%29%22/%3E%3Cg%20filter%3D%22url%28%23l%29%22%20transform%3D%22translate%2850%2054%29%20scale%28.8%29%20translate%28-50%20-54%29%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-size%3D%2284%22%20text-anchor%3D%22middle%22%3E%F0%9F%A6%89%3C/text%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+@media (prefers-reduced-motion:reduce){html body .lb-talk::after,html body .lb-ck-tag::before{animation:none}}
+
+.lb-talk p+p{margin-top:10px !important}
+
+/* ===== seamless discussions ===== */
+
+/* ===== Discussions read as one continuous passage ===== */
+article.plate .imh-disc{
+  margin:0 0 4px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:none!important;
+  background-image:none!important;
+  box-shadow:none!important;
+}
+/* the section title already says where you are */
+article.plate .imh-disc-k,
+article.plate .imh-disc .ix-meter,
+article.plate .imh-disc .ix-tools,
+article.plate .imh-disc .ix-got{display:none!important}
+
+/* sub-topics: a quiet heading, no card, no caret, no fill */
+article.plate .imh-disc .sd-sub{
+  font-family:inherit;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.4;
+  color:var(--ink);
+  margin:26px 0 8px;
+  padding:0;
+  border:0;
+  background:none;
+}
+article.plate .imh-disc .sd-sub:first-child{margin-top:4px}
+article.plate .imh-disc > ul.imh-pts:first-child{margin-top:0}
+
+/* bullets: one neutral marker, text in ink */
+article.plate .imh-disc ul.imh-pts{
+  margin:0 0 10px!important;
+  padding:0 0 0 20px!important;
+  list-style:disc;
+}
+article.plate .imh-disc ul.imh-pts li{
+  margin:0 0 8px;
+  line-height:1.72;
+  font-size:15px;
+  color:var(--ink-soft);
+}
+article.plate .imh-disc ul.imh-pts li::marker{color:var(--line)!important}
+article.plate .imh-disc ul.imh-pts li strong{color:var(--ink)!important;font-weight:600}
+article.plate .imh-disc ul.imh-pts li em{color:var(--ink-soft)}
+
+/* nothing inside the discussion is clickable any more */
+article.plate .imh-disc details,
+article.plate .imh-disc summary{all:unset;display:block}
+article.plate .imh-disc .ix-n,
+article.plate .imh-disc .ix-car{display:none!important}
+
+/* the chapter meter counted cards that no longer exist */
+article.plate .ix-prog{display:none!important}
+
+/* lettered options on the in-discussion quiz, A onward */
+.ix-qq .ix-o{counter-reset:qopt}
+.ix-qq .ix-o button{counter-increment:qopt;display:grid;
+  grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:baseline}
+.ix-qq .ix-o button::before{content:counter(qopt,upper-alpha);
+  font-weight:700;opacity:.75}
+/* ===== Checkpoints: royal red, and cards with some depth to them ===== */
+:root{
+  --cp:#8E1B32; --cp-deep:#5E0F1F; --cp-edge:#E3C4CA; --cp-wash:#FBEEF0;
+}
+html.dark{
+  --cp:#C4556A; --cp-deep:#7A1529; --cp-edge:#4A2630; --cp-wash:#2A161C;
+}
+
+html body .ix-check{
+  border:1px solid var(--cp-edge)!important;
+  border-radius:14px!important;
+  background:var(--panel,#fff)!important;
+  background-image:none!important;
+  padding:0!important;
+  margin:18px 0!important;
+  overflow:hidden!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.05)!important;
+}
+
+/* the header becomes a solid band rather than a tinted line of text */
+html body .ix-check .ix-h{
+  background:linear-gradient(135deg,#8E1B32,#5E0F1F)!important;
+  color:#fff!important;
+  margin:0!important;
+  padding:13px 18px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  letter-spacing:.13em!important;
+  text-transform:uppercase!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+}
+html.dark body .ix-check .ix-h{
+  background:linear-gradient(135deg,#7A1529,#4A0D18)!important;
+}
+html body .ix-check .ix-h small{
+  margin-left:auto!important;
+  color:rgba(255,255,255,.82)!important;
+  font-weight:600!important;
+  letter-spacing:.04em!important;
+  text-transform:none!important;
+  font-size:12px!important;
+}
+html body .ix-check .ix-h .cp-i{
+  width:18px;height:18px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+
+/* the grid breathes */
+html body .ix-check .ix-fc{
+  padding:18px!important;
+  gap:14px!important;
+  grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;
+}
+
+/* ---- the cards ----
+   The two faces are stacked in one grid cell rather than positioned
+   absolutely, so the card grows to fit whichever face is taller and a long
+   answer can never spill out of its box. */
+html body .ix-check .ix-c{min-height:0!important;height:auto!important;
+  perspective:1400px!important}
+html body .ix-check .ix-c .ix-in{
+  display:grid!important;
+  position:relative!important;
+  height:auto!important;
+  min-height:188px!important;
+  transition:transform .6s cubic-bezier(.2,.8,.2,1)!important;
+}
+html body .ix-check .ix-c .ix-f,
+html body .ix-check .ix-c .ix-b{
+  position:relative!important;
+  inset:auto!important;
+  grid-area:1 / 1 / 2 / 2!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+
+html body .ix-check .ix-c .ix-f{
+  background:linear-gradient(158deg,#8E1B32 0%,#73142A 55%,#5E0F1F 100%)!important;
+  color:#fff!important;
+  border:0!important;
+  border-radius:14px!important;
+  padding:22px 20px!important;
+  font-size:16px!important;
+  font-weight:600!important;
+  line-height:1.45!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  box-shadow:0 14px 28px -18px rgba(94,15,31,.95),
+             inset 0 1px 0 rgba(255,255,255,.14)!important;
+  overflow:hidden!important;
+}
+/* a faint seal watermark, so the face is not a flat slab */
+html body .ix-check .ix-c .ix-f::before{
+  content:"";position:absolute;right:-28px;top:-28px;
+  width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.14),transparent 62%);
+  pointer-events:none;
+}
+html body .ix-check .ix-c .ix-f::after{
+  content:"Tap to reveal"!important;
+  margin-top:16px!important;
+  align-self:flex-start!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  color:#fff!important;
+  opacity:.92!important;
+  border:1px solid rgba(255,255,255,.4)!important;
+  border-radius:999px!important;
+  padding:5px 12px!important;
+}
+
+html body .ix-check .ix-c .ix-b{
+  background:var(--panel,#fff)!important;
+  color:var(--ink)!important;
+  border:1px solid var(--cp-edge)!important;
+  border-top:3px solid var(--cp)!important;
+  border-radius:14px!important;
+  padding:20px!important;
+  font-size:15px!important;
+  line-height:1.55!important;
+  box-shadow:0 14px 28px -20px rgba(0,0,0,.5)!important;
+}
+
+html body .ix-check .ix-c:hover .ix-f{
+  box-shadow:0 18px 34px -16px rgba(94,15,31,1),
+             inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+
+/* self-scoring */
+html body .ix-check .ix-c .ix-sc{margin-top:14px!important;gap:8px!important}
+html body .ix-check .ix-c .ix-sc button{
+  border-radius:8px!important;padding:7px!important;font-size:12px!important;
+  font-weight:700!important;border:0!important;
+}
+html body .ix-check .ix-c .ix-sc .y{background:#15653F!important;color:#fff!important}
+html body .ix-check .ix-c .ix-sc .n{background:#8E1B32!important;color:#fff!important}
+html body .ix-check .ix-c.ok .ix-f,
+html body .ix-check .ix-c.ok .ix-b{box-shadow:0 0 0 2px #15653F,0 14px 28px -20px rgba(0,0,0,.5)!important}
+html body .ix-check .ix-c.miss .ix-f,
+html body .ix-check .ix-c.miss .ix-b{box-shadow:0 0 0 2px #8E1B32,0 14px 28px -20px rgba(0,0,0,.5)!important}
+
+/* the row of controls */
+html body .ix-check .ix-row{padding:0 18px 18px!important;margin:0!important;gap:8px!important}
+html body .ix-check .ix-row button{
+  border:1px solid var(--cp-edge)!important;
+  background:var(--panel,#fff)!important;
+  color:var(--cp)!important;
+  border-radius:8px!important;
+  padding:7px 13px!important;
+  font-weight:600!important;
+  font-size:12.5px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:7px!important;
+}
+html body .ix-check .ix-row button:hover{background:var(--cp-wash)!important}
+html body .ix-check .ix-row button .cp-i{
+  width:15px;height:15px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+
+@media (prefers-reduced-motion:reduce){
+  html body .ix-check .ix-c .ix-in{transition:none!important}
+}
+/* @@READ-LAYER@@ */
+/* ====================================================================
+   READING LAYER -- built for single-pass retention.
+   Nothing here changes content; it changes what the eye lands on first.
+   ==================================================================== */
+
+/* ---- 1. scanning rhythm ------------------------------------------- */
+.imh-disc .imh-pts{
+  margin:10px 0 18px!important;
+  padding-left:0!important;
+  list-style:none!important;
+}
+.imh-disc .imh-pts>li{
+  position:relative!important;
+  margin:0 0 11px!important;
+  padding:0 0 0 20px!important;
+  max-width:none!important;      /* fill the reading field */
+  line-height:1.62!important;
+  text-wrap:pretty;
+}
+.imh-disc .imh-pts>li:last-child{margin-bottom:0!important}
+
+/* a quiet marker instead of a bullet glyph */
+.imh-disc .imh-pts>li::before{
+  content:''!important;
+  position:absolute!important;
+  left:4px; top:.72em;
+  width:5px; height:5px;
+  border-radius:50%;
+  background:var(--pc,#1F5FAE);
+  opacity:.42;
+}
+
+/* ---- 2. subheadings carry the structure --------------------------- */
+.imh-disc h5.imh-sub{
+  margin:26px 0 10px!important;
+  padding:0 0 0 12px!important;
+  font-size:1.02em!important;
+  font-weight:650!important;
+  line-height:1.4!important;
+  letter-spacing:-.005em!important;
+  border-left:3px solid var(--pc,#1F5FAE)!important;
+  max-width:none!important;
+}
+.imh-disc h5.imh-sub:first-of-type{margin-top:6px!important}
+
+/* ---- 3. weight by yield ------------------------------------------- */
+/* a line carrying a number, drug, criterion or key term reads at full ink */
+.imh-disc .imh-pts>li[data-y]{
+  color:inherit;
+}
+/* background / connective prose steps back a little */
+.imh-disc .imh-pts>li:not([data-y]){
+  color:color-mix(in srgb, currentColor 72%, transparent);
+  font-size:.965em;
+}
+.imh-disc .imh-pts>li:not([data-y])::before{opacity:.22}
+
+/* ---- 4. the reading control --------------------------------------- */
+.rd-bar{
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 14px; padding:7px 10px;
+  border:1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius:10px;
+  background:color-mix(in srgb, currentColor 3%, transparent);
+  font-size:.82rem;
+  max-width:none;
+}
+.rd-bar .rd-lab{
+  font-weight:600; opacity:.7; letter-spacing:.02em;
+  text-transform:uppercase; font-size:.72rem;
+}
+.rd-seg{display:inline-flex; border-radius:8px; overflow:hidden;
+  border:1px solid color-mix(in srgb, currentColor 18%, transparent)}
+.rd-seg button{
+  appearance:none; border:0; cursor:pointer;
+  padding:5px 13px; font:inherit; font-weight:600; font-size:.8rem;
+  background:transparent; color:inherit; opacity:.62;
+}
+.rd-seg button+button{
+  border-left:1px solid color-mix(in srgb, currentColor 18%, transparent)}
+.rd-seg button[aria-pressed="true"]{
+  background:var(--pc,#1F5FAE); color:#fff; opacity:1;
+}
+.rd-bar .rd-note{margin-left:auto; opacity:.6; font-size:.76rem}
+
+/* ---- 5. core mode -------------------------------------------------- */
+[data-read="core"] .imh-disc .imh-pts>li:not([data-y]){display:none!important}
+
+.imh-more{
+  display:none;
+  margin:2px 0 12px 20px;
+  padding:4px 11px;
+  border:1px dashed color-mix(in srgb, currentColor 26%, transparent);
+  border-radius:999px;
+  background:transparent; color:inherit;
+  font:inherit; font-size:.76rem; font-weight:600;
+  opacity:.68; cursor:pointer;
+}
+.imh-more:hover{opacity:1}
+[data-read="core"] .imh-more{display:inline-block}
+[data-read="core"] .imh-pts.rd-open>li:not([data-y]){display:list-item!important}
+
+/* ---- 6. the lead paragraph of a topic ------------------------------ */
+.lb-talk p{max-width:none!important; line-height:1.6!important}
+
+
+
+/* ---- 7. small controls: readable on patterned paper ---- */
+/* The bar is a control strip, so it sits on the panel colour rather than on
+   a three-per-cent wash of the text colour over patterned paper. */
+.rd-bar{
+  background:var(--panel,#fff)!important;
+  border:1px solid var(--line,#CBD3DF)!important;
+  box-shadow:0 1px 0 color-mix(in srgb, var(--ink,#16202B) 6%, transparent);
+  color:var(--ink,#16202B)!important;
+}
+.rd-bar .rd-lab{
+  opacity:1!important;
+  color:var(--ink-soft,#3F4D5A)!important;
+  letter-spacing:.08em;
+}
+.rd-seg{border-color:var(--line,#CBD3DF)!important}
+.rd-seg button{
+  opacity:1!important;
+  color:var(--ink,#16202B)!important;
+  background:transparent!important;
+}
+.rd-seg button+button{border-left-color:var(--line,#CBD3DF)!important}
+.rd-seg button:hover{
+  background:color-mix(in srgb, var(--pc,#1F5FAE) 12%, transparent)!important;
+}
+.rd-seg button[aria-pressed="true"]{
+  background:var(--pc,#1F5FAE)!important;
+  color:#fff!important;
+}
+.rd-bar .rd-note{
+  opacity:1!important;
+  color:var(--ink-soft,#3F4D5A)!important;
+}
+/* the pill that reveals the rest of a list, same treatment */
+.imh-more{
+  opacity:1!important;
+  color:var(--ink,#16202B)!important;
+  background:var(--panel,#fff)!important;
+  border:1px solid var(--line,#CBD3DF)!important;
+}
+.imh-more:hover{
+  background:color-mix(in srgb, var(--pc,#1F5FAE) 12%, transparent)!important;
+}

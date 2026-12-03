@@ -1,0 +1,13 @@
+{
+  "name": "im-handy-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute im-data-base --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,278 @@
+/* Trainer's Guild — the side that talks to D1.
+ *
+ * Adds a Live Exam plate: the roster, a station running against a named
+ * resident, and what that resident is recording as they record it. Also
+ * repoints the Activity Monitor at real events instead of placeholders.
+ *
+ * Trainer identity comes from Cloudflare Access, which sits in front of
+ * /guild and /api/t/*. Nothing here sends a password or a token: the Access
+ * cookie rides along with the request.
+ */
+(function () {
+  'use strict';
+  if (location.protocol === 'file:') return;   /* offline copy stays offline */
+
+  var S = { residents: [], sid: null, station: null, poll: 0, live: null };
+
+  function api(path, opt) {
+    opt = opt || {};
+    opt.credentials = 'same-origin';
+    opt.headers = Object.assign({ 'content-type': 'application/json' }, opt.headers || {});
+    /* only ever set in local development; in production Access supplies it */
+    var dev = localStorage.getItem('tg.dev.trainer');
+    if (dev) opt.headers['x-dev-trainer'] = dev;
+    if (opt.body && typeof opt.body !== 'string') opt.body = JSON.stringify(opt.body);
+    return fetch(path, opt).then(function (r) {
+      return r.json().catch(function () { return {} }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function h(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') }
+  function ago(ms) {
+    if (!ms) return 'never';
+    var s = Math.round((Date.now() - ms) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) }
+
+  /* ---- the same stage derivation the examinee side uses, so the gates a
+     trainer sees match the order material is meant to reach the resident ---- */
+  var STOP = { the: 1, and: 1, of: 1, on: 1, in: 1, a: 1, to: 1, for: 1, with: 1, this: 1, what: 1, which: 1, say: 1, your: 1, you: 1, are: 1, that: 1, it: 1, own: 1, words: 1, matter: 1, first: 1, why: 1, how: 1, give: 1, report: 1, read: 1 };
+  var KIN = { ecg: 'imaging', electrocardiogram: 'imaging', radiograph: 'imaging', xray: 'imaging', film: 'imaging', echocardiogram: 'imaging', echo: 'imaging', ultrasound: 'imaging', ct: 'imaging', scan: 'imaging', mri: 'imaging', imaging: 'imaging', image: 'imaging', laboratory: 'labs', lab: 'labs', panel: 'labs', blood: 'labs', gas: 'labs', result: 'labs', observation: 'obs', vital: 'obs', sign: 'obs' };
+  function words(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP[w] }).map(function (w) { return w.replace(/s$/, '') }) }
+  function kindOf(t) { var w = words(t); for (var i = 0; i < w.length; i++) if (KIN[w[i]]) return KIN[w[i]]; return '' }
+  function matchTask(label, tk) {
+    var lw = words(label), lk = kindOf(label), best = -1, sc = 0;
+    tk.forEach(function (t, i) { var tw = words(t), s = 0; lw.forEach(function (w) { if (tw.indexOf(w) >= 0) s += 2 }); if (lk && kindOf(t) === lk) s += 3; if (s > sc) { sc = s; best = i } });
+    return sc > 0 ? best : -1;
+  }
+  function heldOf(st) {
+    if (st.held && st.held.length) return st.held;
+    var m = /HOLD THIS BACK[^\n]*:\n([\s\S]*?)(?:\n\n|$)/i.exec(String(st.examinerInstructions || ''));
+    if (!m) return [];
+    var b = m[1].trim(), i = b.indexOf(': ');
+    return [i > 0 ? { label: b.slice(0, i).trim(), note: b.slice(i + 2).trim() } : { label: 'Further study', note: b }];
+  }
+  function stagesOf(st) {
+    var L = [], hd = st.handed || [], pr = st.prompts || [], hl = heldOf(st), tk = st.candidateTasks || [], n = tk.length, dx = -1;
+    for (var i = 0; i < n; i++) if (/diagnos/i.test(tk[i])) { dx = i; break }
+    hd.forEach(function (x, i) { var m = matchTask(x.label, tk); L.push({ id: 'hand:' + i, kind: 'hand', label: x.label, body: x.note, gate: m >= 0 ? m - 1 : (i > 0 && n ? Math.min(i - 1, n - 1) : -1) }) });
+    pr.forEach(function (x, i) { L.push({ id: 'prompt:' + i, kind: 'prompt', label: 'The examiner asks', body: x.wording, whenTxt: x.when, gate: dx > 0 ? dx - 1 : (n > 1 ? n - 2 : -1) }) });
+    hl.forEach(function (x, i) { L.push({ id: 'held:' + i, kind: 'held', label: x.label, body: x.note, gate: dx >= 0 ? dx : (n > 1 ? n - 2 : -1) }) });
+    return L;
+  }
+  function packetOf(st, no) {
+    return { id: st.id, no: no || '1', system: st.system || '', level: st.level || '',
+      setting: (st.sp && st.sp.setting) || st.roomSetup || '',
+      instructions: st.candidateInstructions || '', tasks: (st.candidateTasks || []).slice(),
+      duration: +st.duration || 10, readingTime: +st.readingTime || 90,
+      needsSP: !!st.needsSP, total: (st.handed || []).length + (st.prompts || []).length + heldOf(st).length };
+  }
+
+  /* --------------------------------------------------------- the plate */
+  function mount() {
+    var nav = document.getElementById('plateNav');
+    if (!nav || document.getElementById('pl-live')) return;
+    var b = document.createElement('button');
+    b.setAttribute('data-plate', 'live');
+    b.innerHTML = '<span class="pe">📡</span>Live Exam';
+    nav.appendChild(b);
+
+    var pane = document.createElement('div');
+    pane.className = 'ppane'; pane.id = 'pl-live';
+    pane.innerHTML =
+      '<section class="card"><h2>Residents</h2>' +
+      '<p class="lead">Each resident gets one code. They type it into I.M. Handy once and their work from then on arrives here against their name.</p>' +
+      '<form id="tgAdd" class="tg-row"><input id="tgName" placeholder="Full name" required>' +
+      '<input id="tgYear" placeholder="R1" size="4"><input id="tgCoh" placeholder="2026-27" size="9">' +
+      '<button type="submit">Issue a code</button></form>' +
+      '<div id="tgNew"></div><div id="tgRoster" class="tg-wrap">Loading…</div></section>' +
+      '<section class="card"><h2>Run a station</h2>' +
+      '<div class="tg-row"><select id="tgWho"></select><select id="tgStn"></select>' +
+      '<button id="tgAssign">Assign</button></div>' +
+      '<div id="tgRun"></div></section>';
+    (document.querySelector('.ppane') || document.body).parentNode.appendChild(pane);
+
+    var css = document.createElement('style');
+    css.textContent =
+      '#pl-live .tg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}' +
+      '#pl-live input,#pl-live select{padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}' +
+      '#pl-live button{padding:8px 14px;border-radius:9px;border:0;cursor:pointer;font-weight:700;background:var(--gold);color:#0B0E14}' +
+      '#pl-live button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}' +
+      '#pl-live table{width:100%;border-collapse:collapse;font-size:.88rem}' +
+      '#pl-live th,#pl-live td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}' +
+      '#pl-live th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft)}' +
+      '#pl-live .code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.1em;color:var(--gold)}' +
+      '#pl-live .big-code{margin:10px 0;padding:14px;border:1px dashed var(--gold-dim);border-radius:12px;text-align:center}' +
+      '#pl-live .big-code b{display:block;font-size:1.7rem;font-family:ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--gold)}' +
+      '#pl-live .stg{display:flex;flex-direction:column;gap:6px;margin-top:10px}' +
+      '#pl-live .stg div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.87rem}' +
+      '#pl-live .stg b{flex:1;min-width:0;font-weight:600}' +
+      '#pl-live .gate{flex:none;font-size:.7rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink-soft)}' +
+      '#pl-live .gate.open{border-color:var(--accent);color:#4FBF9F}' +
+      '#pl-live .said{margin:6px 0;padding:9px 11px;border-radius:10px;background:var(--panel2);white-space:pre-wrap;font-size:.88rem}' +
+      '#pl-live .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.3rem}';
+    document.head.appendChild(css);
+
+    document.getElementById('tgAdd').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/api/t/resident', { method: 'POST', body: {
+        name: document.getElementById('tgName').value.trim(),
+        year: document.getElementById('tgYear').value.trim() || null,
+        cohort: document.getElementById('tgCoh').value.trim() || null } })
+        .then(function (j) {
+          document.getElementById('tgNew').innerHTML =
+            '<div class="big-code">Give this to ' + h(j.resident.name) + '<b>' + h(j.resident.code) + '</b>' +
+            '<small>They enter it once in I.M. Handy.</small></div>';
+          document.getElementById('tgAdd').reset();
+          roster();
+        }).catch(function (e) { alert(e.message) });
+    });
+    document.getElementById('tgAssign').addEventListener('click', assign);
+    roster(); stationList();
+  }
+
+  function roster() {
+    api('/api/t/residents').then(function (j) {
+      S.residents = j.residents || [];
+      var el = document.getElementById('tgRoster');
+      if (!S.residents.length) { el.innerHTML = '<p class="lead">No residents yet. Issue the first code above.</p>'; return }
+      el.innerHTML = '<table><thead><tr><th>Name</th><th>Year</th><th>Code</th><th>Last active</th><th>OSCE</th><th>Papers</th></tr></thead><tbody>' +
+        S.residents.map(function (r) {
+          return '<tr><td>' + h(r.name) + '</td><td>' + h(r.year || '—') + '</td><td class="code">' + h(r.code) +
+            '</td><td>' + ago(r.last_seen) + '</td><td>' + r.n_osce + '</td><td>' + r.n_papers + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      var sel = document.getElementById('tgWho');
+      sel.innerHTML = S.residents.filter(function (r) { return r.active })
+        .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.year ? ' · ' + h(r.year) : '') + '</option>' }).join('');
+    }).catch(function (e) {
+      document.getElementById('tgRoster').innerHTML = '<p class="lead">Could not reach the server: ' + h(e.message) + '</p>';
+    });
+  }
+
+  function stationList() {
+    var sel = document.getElementById('tgStn');
+    function fill(L) {
+      sel.innerHTML = (L || []).map(function (s, i) {
+        return '<option value="' + i + '">' + h((s.no ? s.no + ' · ' : '') + (s.title || s.id)) + '</option>';
+      }).join('');
+      S.lib = L;
+    }
+    /* The library only decrypts once the trainer password is in, and asking
+       early is not harmless: the loader caches its in-flight promise. */
+    if (typeof loadLib !== 'function') { sel.innerHTML = '<option>No station library in this file</option>'; return }
+    if (window.TG && TG.locked()) {
+      sel.innerHTML = '<option>Unlock the file to load stations</option>';
+      document.addEventListener('tg-unlocked', function () { loadLib().then(fill).catch(function () {}) }, { once: true });
+      return;
+    }
+    loadLib().then(fill).catch(function () { sel.innerHTML = '<option>Could not read the station library</option>' });
+  }
+
+  function assign() {
+    var rid = +document.getElementById('tgWho').value;
+    var st = (S.lib || [])[+document.getElementById('tgStn').value];
+    if (!rid || !st) { alert('Pick a resident and a station.'); return }
+    var no = prompt('Station number for the candidate?', st.no || '1');
+    if (no === null) return;
+    api('/api/t/osce/assign', { method: 'POST', body: { resident: rid, cand: packetOf(st, no) } })
+      .then(function (j) { S.sid = j.session; S.station = st; tick(); clearInterval(S.poll); S.poll = setInterval(tick, 4000) })
+      .catch(function (e) { alert(e.message) });
+  }
+
+  function tick() {
+    if (!S.sid) return;
+    api('/api/t/osce/' + S.sid).then(function (j) { S.live = j.session; drawRun() }).catch(function () {});
+  }
+
+  function drawRun() {
+    var el = document.getElementById('tgRun'), L = stagesOf(S.station), s = S.live;
+    if (!s) { el.innerHTML = ''; return }
+    var done = {}; Object.keys(s.tasks || {}).forEach(function (k) { if (s.tasks[k].done) done[k] = s.tasks[k] });
+    var rel = {}; (s.feed || []).forEach(function (f) { rel[f.id] = 1 });
+    var left = s.endsAt ? s.endsAt - Date.now() : 0;
+    el.innerHTML =
+      '<div class="tg-row"><b>Station ' + h(s.no) + '</b>' +
+      '<span class="gate' + (s.phase === 'open' ? ' open' : '') + '">' + h(s.phase) + '</span>' +
+      (s.phase === 'open' ? '<span class="clock">' + mmss(left) + '</span>' : '') +
+      (s.phase === 'door' ? '<button id="tgOpen">Open the station</button>' : '') +
+      (s.phase === 'open' ? '<button id="tgClose" class="ghost">Close</button>' : '') + '</div>' +
+      '<div class="stg">' + L.map(function (x) {
+        var ok = x.gate < 0 || !!done[x.gate];
+        return '<div><b>' + h(x.label) + '</b>' +
+          '<span class="gate' + (ok ? ' open' : '') + '">' + (x.gate < 0 ? 'no gate' : (ok ? 'after task ' + (x.gate + 1) + ' ✓' : 'waits for task ' + (x.gate + 1))) + '</span>' +
+          (rel[x.id] ? '<span class="gate open">released</span>' : '<button class="ghost" data-rel="' + h(x.id) + '">Release</button>') + '</div>';
+      }).join('') + '</div>' +
+      '<h3 style="margin-top:14px;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft)">What the resident has recorded</h3>' +
+      ((s.cand.tasks || []).map(function (t, i) {
+        var r = done[i];
+        return '<div style="margin-top:8px"><b style="font-size:.88rem">' + (i + 1) + '. ' + h(t) + '</b>' +
+          (r ? '<div class="said">' + h(r.text) + '</div>' : '<div class="said" style="color:var(--ink-soft)">nothing yet</div>') + '</div>';
+      }).join('') || '<p class="lead">No tasks.</p>');
+
+    var o = el.querySelector('#tgOpen');
+    if (o) o.onclick = function () { api('/api/t/osce/open', { method: 'POST', body: { session: S.sid, minutes: S.station.duration || 10 } }).then(tick) };
+    var c = el.querySelector('#tgClose');
+    if (c) c.onclick = function () {
+      var sc = prompt('Mark out of ' + (S.station.totalMarks || 26) + '? Leave blank to close without a mark.', '');
+      api('/api/t/osce/close', { method: 'POST', body: { session: S.sid, score: sc === '' || sc === null ? null : +sc, max: S.station.totalMarks || 26 } })
+        .then(function () { clearInterval(S.poll); tick() });
+    };
+    [].forEach.call(el.querySelectorAll('[data-rel]'), function (btn) {
+      btn.onclick = function () {
+        var id = btn.getAttribute('data-rel'), x = null;
+        L.forEach(function (y) { if (y.id === id) x = y });
+        if (!x) return;
+        api('/api/t/osce/release', { method: 'POST', body: { session: S.sid, id: x.id, kind: x.kind, label: x.label, body: x.body, whenTxt: x.whenTxt || '' } })
+          .then(tick).catch(function (e) { alert(e.message) });
+      };
+    });
+  }
+
+  /* -------------------------------- the monitor, on real events now ---- */
+  function monitorFromD1() {
+    var host = document.getElementById('pl-mon');
+    if (!host) return;
+    Promise.all([api('/api/t/activity'), api('/api/t/performance')]).then(function (r) {
+      var ev = r[0].events || [], pf = r[1];
+      var box = document.getElementById('tgMonLive');
+      if (!box) {
+        box = document.createElement('section'); box.className = 'card'; box.id = 'tgMonLive';
+        host.insertBefore(box, host.firstChild);
+      }
+      box.innerHTML = '<h2>Live from the cohort</h2>' +
+        '<p class="lead">' + ev.length + ' event' + (ev.length === 1 ? '' : 's') + ' in the last seven days, across ' +
+        (pf.residents || []).length + ' resident' + ((pf.residents || []).length === 1 ? '' : 's') + '.</p>' +
+        '<table><thead><tr><th>Resident</th><th>Papers</th><th>OSCE</th><th>Events</th></tr></thead><tbody>' +
+        (pf.residents || []).map(function (x) {
+          return '<tr><td>' + h(x.name) + '</td><td>' + (x.paper_pct == null ? '—' : Math.round(x.paper_pct * 100) + '%') +
+            '</td><td>' + (x.osce_pct == null ? '—' : Math.round(x.osce_pct * 100) + '%') + '</td><td>' + x.activity + '</td></tr>';
+        }).join('') + '</tbody></table>' +
+        (pf.domains && pf.domains.length ?
+          '<h3 style="margin-top:14px;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft)">By cognitive domain</h3>' +
+          '<table><tbody>' + pf.domains.map(function (d) {
+            return '<tr><td>' + h(d.domain) + '</td><td>' + d.n + ' item' + (d.n === 1 ? '' : 's') + '</td><td>' + Math.round((d.pct || 0) * 100) + '%</td></tr>';
+          }).join('') + '</tbody></table>' : '') +
+        '<div class="tg-row"><small style="color:var(--ink-soft)">' +
+        (ev.length ? 'Most recent: ' + h(ev[0].name) + ' · ' + h(ev[0].kind) + ' · ' + ago(ev[0].at) : 'Nothing recorded yet.') +
+        '</small></div>';
+    }).catch(function () {});
+  }
+
+  function boot() {
+    mount();
+    var nav = document.getElementById('plateNav');
+    if (nav) nav.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-plate]'); if (!b) return;
+      if (b.dataset.plate === 'live') { roster(); stationList() }
+      if (b.dataset.plate === 'mon') setTimeout(monitorFromD1, 60);
+    });
+    document.addEventListener('tg-unlocked', function () { stationList() });
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
+})();
