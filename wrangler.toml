@@ -18,7 +18,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "im-data-base"
-database_id = "PASTE_YOUR_NEW_D1_DATABASE_ID_HERE"
+database_id = "1e6bd00c-3762-4a11-ab3c-6411ef533cd3"
 
 # Cloudflare Access (Zero Trust) for the Trainer's Guild.
 # ACCESS_TEAM_DOMAIN: Zero Trust -> Settings -> Custom Pages -> Team domain
