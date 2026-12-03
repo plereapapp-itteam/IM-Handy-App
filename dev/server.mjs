@@ -8,7 +8,7 @@ import { join, extname } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const db = new DatabaseSync(process.env.DB_FILE || ':memory:');
 db.exec('PRAGMA foreign_keys = ON;');
-db.exec(readFileSync(join(ROOT, 'schema.sql'), 'utf8'));
+/* tables are created by the Worker itself on first request (src/schema.js) */
 
 /* D1 returns {results,success,meta} from all(), a row or null from first(),
    and takes bound params positionally. node:sqlite is close enough that the
@@ -50,7 +50,7 @@ const ASSETS = {
 };
 
 const worker = (await import(join(ROOT, 'src/index.js'))).default;
-const env = { DB, ASSETS, DEV_TRAINER: '1' };
+const env = { DB, ASSETS, DEV_TRAINER: '1', ADMIN_EMAILS: process.env.ADMIN_EMAILS || '', GUILD_PASSWORD: process.env.GUILD_PASSWORD || '' };
 
 createServer(async (rq, rs) => {
   const chunks = []; for await (const c of rq) chunks.push(c);

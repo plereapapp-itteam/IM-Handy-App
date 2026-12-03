@@ -26,9 +26,7 @@ dash.cloudflare.com → **Storage & Databases → D1 SQL Database → Create**
 → name `im-data-base` → Create.
 
 - Copy its **Database ID**.
-- Open its **Console** tab, paste the whole of **`schema-console.sql`**
-  (not `schema.sql`), click **Execute**. The **Tables** tab should now list
-  11 tables.
+- No need to create tables: the Worker does it on first use.
 
 ### 2. Put the Database ID in, BEFORE uploading
 
@@ -80,7 +78,31 @@ Check: open `https://im-handy-app.<your-subdomain>.workers.dev/api/health`
 
 Until step 5 is done, `/guild/` refuses everyone. That is on purpose.
 
-### 6. Use it
+### 6. Enrollment and the Trainer Dashboard
+
+The database tables are created and upgraded **by the Worker itself** the
+first time anything calls `/api/…`. Running `schema-console.sql` by hand is
+no longer needed (it is kept only for reference).
+
+- **Roles.** Administrator, Trainer, Resident. The first trainer to open the
+  Guild becomes administrator unless `ADMIN_EMAILS` in `wrangler.toml` names
+  someone. Administrators add trainers (Dashboard → Trainers); each trainer
+  also needs their email in the Cloudflare Access policy.
+- **Access codes.** Guild → 🎓 Dashboard → *Enrollment access codes* →
+  Generate code (optional label, cohort, year, max uses, expiry). Deactivate
+  or reactivate any time.
+- **Residents enroll.** I.M. Handy → *Enroll as Resident* → access code, full
+  name, email, year level, institution, mobile. They get a personal resident
+  code for signing in on other devices, and are assigned to the code's
+  trainer on the server.
+- **Trainers see only their own residents**; administrators see everyone and
+  can move a resident to another trainer. Every enrollment and change to
+  codes, residents and trainers is in the audit log.
+- **Progress** is computed in the resident's app the same way as My Progress
+  (chapters read, MCQ tests, Topic Bosses, study plan) and synced at most once
+  a minute; finished tests and boss wins appear in the activity feed.
+
+### 7. Use it
 
 1. `/guild/` → sign in → add a resident → you get a code like `RV57-C5QW`.
 2. Resident opens `/` → enters the code → progress syncs to D1.

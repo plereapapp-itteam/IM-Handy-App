@@ -17,3 +17,18 @@ CREATE TABLE IF NOT EXISTS paper_items ( paper_id TEXT NOT NULL REFERENCES paper
 CREATE TABLE IF NOT EXISTS paper_assign ( paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE, resident_id INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT 'set', started_at INTEGER, submitted_at INTEGER, score REAL, max REAL, PRIMARY KEY (paper_id, resident_id) );
 CREATE INDEX IF NOT EXISTS ix_pa_res ON paper_assign(resident_id, status);
 CREATE TABLE IF NOT EXISTS paper_answers ( paper_id TEXT NOT NULL, resident_id INTEGER NOT NULL, idx INTEGER NOT NULL, choice INTEGER, correct INTEGER, ms INTEGER, PRIMARY KEY (paper_id, resident_id, idx), FOREIGN KEY (paper_id, resident_id) REFERENCES paper_assign(paper_id, resident_id) ON DELETE CASCADE );
+CREATE TABLE IF NOT EXISTS trainers ( email TEXT PRIMARY KEY, name TEXT, role TEXT NOT NULL DEFAULT 'trainer', active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, created_by TEXT, last_seen INTEGER );
+CREATE TABLE IF NOT EXISTS access_codes ( id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, trainer TEXT NOT NULL, label TEXT, cohort TEXT, year TEXT, max_uses INTEGER, expires_at INTEGER, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, changed_at INTEGER, changed_by TEXT );
+CREATE INDEX IF NOT EXISTS ix_ac_trainer ON access_codes(trainer, active);
+ALTER TABLE residents ADD COLUMN email TEXT;
+ALTER TABLE residents ADD COLUMN trainer TEXT;
+ALTER TABLE residents ADD COLUMN access_code_id INTEGER;
+ALTER TABLE residents ADD COLUMN institution TEXT;
+ALTER TABLE residents ADD COLUMN mobile TEXT;
+ALTER TABLE residents ADD COLUMN enrolled_at INTEGER;
+UPDATE residents SET trainer = created_by WHERE trainer IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_res_email ON residents(email) WHERE email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_res_trainer ON residents(trainer, active);
+CREATE TABLE IF NOT EXISTS resident_summary ( resident_id INTEGER PRIMARY KEY REFERENCES residents(id) ON DELETE CASCADE, data TEXT NOT NULL, overall REAL, status TEXT, updated_at INTEGER NOT NULL );
+CREATE TABLE IF NOT EXISTS audit ( id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, role TEXT, action TEXT NOT NULL, target TEXT, detail TEXT, at INTEGER NOT NULL );
+CREATE INDEX IF NOT EXISTS ix_audit_at ON audit(at DESC);
