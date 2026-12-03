@@ -6,9 +6,14 @@
  *   admin      a trainer whose row in `trainers` says role = 'admin'
  *              (or whose email is in ADMIN_EMAILS). Sees and manages
  *              everything: all trainers, all residents, all codes, the audit.
- *   trainer    anyone Cloudflare Access lets through to /api/t/*. Identity
- *              is the email in Access's signed token, verified here. Sees
- *              only the residents assigned to them and the codes they made.
+ *   trainer    signs in on the Guild with a password alone; each trainer's
+ *              password is unique and finds their account (accounts made by
+ *              an administrator; the first administrator is created once,
+ *              with the Guild password as proof). A sign-in is a session
+ *              cookie the Worker checks on every /api/t/* call. Sees only the
+ *              residents assigned to them and the codes they made.
+ *              (Cloudflare Access still works as an alternative if
+ *              ACCESS_TEAM_DOMAIN / ACCESS_AUD are ever configured.)
  *   resident   identified by their personal resident code, sent as
  *              X-Resident-Code. Sees only their own record.
  *
@@ -127,9 +132,166 @@ async function accessEmail(req, env) {
   return body.email || null;
 }
 
+/* ------------------------------------------------ built-in trainer sign-in */
+/* Passwords never reach the Worker. The browser stretches them first
+   (PBKDF2-SHA256, 210,000 rounds) and sends only that key. The Worker keeps
+   a lookup hash of the key (to find whose password it is: sign-in asks for
+   nothing else) and a separately salted SHA-256 to verify it. A stolen database still
+   costs an attacker the full stretching per guess, and the Worker stays well
+   inside its CPU budget. Sessions are random tokens in an HttpOnly cookie;
+   only their hash is stored. */
+const COOKIE = 'tg_s';
+const DAY = 86400000;
+const KEY_RE = /^[A-Za-z0-9+/=]{40,64}$/;
+const enc = new TextEncoder();
+function b64(bytes) { let t = ''; bytes.forEach((x) => (t += String.fromCharCode(x))); return btoa(t) }
+async function sha256b64(text) { return b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)))) }
+function randTok(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+function safeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+const pwHash = (salt, key) => sha256b64(salt + ':' + key);
+function cookieOf(req, name) {
+  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function sessionEmail(req, env) {
+  const tok = cookieOf(req, COOKIE);
+  if (!tok) return null;
+  const th = await sha256b64(tok);
+  const s = await env.DB.prepare('SELECT email, expires_at, last_used FROM sessions WHERE token_hash = ?').bind(th).first();
+  if (!s || s.expires_at < now()) return null;
+  if (!s.last_used || now() - s.last_used > 10 * 60000) {
+    await env.DB.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?').bind(now(), th).run();
+  }
+  return s.email;
+}
+async function newSession(env, req, email, remember) {
+  const tok = randTok(32);
+  const ttl = remember ? 30 * DAY : 12 * 3600000;
+  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
+  await env.DB.prepare('INSERT INTO sessions (token_hash, email, created_at, expires_at, last_used, ua) VALUES (?,?,?,?,?,?)')
+    .bind(await sha256b64(tok), email, now(), now() + ttl, now(), str(req.headers.get('user-agent'), 200)).run();
+  return COOKIE + '=' + tok + '; Path=/; HttpOnly; Secure; SameSite=Lax' + (remember ? '; Max-Age=' + 30 * 86400 : '');
+}
+const CLEAR = COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+
+/* With no username, guesses are limited per network address: 10 wrong
+   passwords in 15 minutes locks that address out for the rest of the window,
+   and 200 across everyone pauses sign-in for all (a sign of a real attack). */
+async function tooMany(env, email, ip) {
+  const since = now() - 15 * 60000;
+  const a = email ? await env.DB.prepare('SELECT COUNT(*) AS n FROM login_fail WHERE email = ? AND at > ?').bind(email, since).first() : { n: 0 };
+  const b = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_fail WHERE ip = ? AND at > ?').bind(ip || 'local', since).first();
+  const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_fail WHERE at > ?').bind(since).first();
+  return (a && a.n >= 8) || (b && b.n >= 10) || (c && c.n >= 200);
+}
+const lookupOf = (key) => sha256b64('lookup:' + key);
+/* Set a trainer's password. Passwords double as usernames, so two trainers
+   may not share one. */
+async function setPassword(env, email, key, mustChange) {
+  const lk = await lookupOf(key);
+  const clash = await env.DB.prepare('SELECT email FROM trainers WHERE pw_lookup = ? AND email <> ?').bind(lk, email).first();
+  if (clash) return 'That password is already in use. Choose a different one.';
+  const salt = randTok(16);
+  await env.DB.prepare('UPDATE trainers SET pw_hash = ?, pw_salt = ?, pw_lookup = ?, pw_set_at = ?, must_change = ? WHERE email = ?')
+    .bind(await pwHash(salt, key), salt, lk, now(), mustChange ? 1 : 0, email).run();
+  return null;
+}
+const newHandle = () => 'trainer-' + randTok(6).toLowerCase().replace(/[^a-z0-9]/g, 'x');
+const failed = (env, email, ip) =>
+  env.DB.prepare('INSERT INTO login_fail (email, ip, at) VALUES (?,?,?)').bind(email || null, ip || 'local', now()).run();
+
+async function authApi(req, env, path) {
+  const ip = req.headers.get('cf-connecting-ip') || '';
+  const meRow = async (email) => email
+    ? env.DB.prepare('SELECT email, name, role, active, must_change FROM trainers WHERE email = ?').bind(email).first()
+    : null;
+  const pub = (r) => ({ email: r.email, name: r.name, role: r.role, mustChange: !!r.must_change });
+
+  if (path === '/api/t/auth/status' && req.method === 'GET') {
+    const any = await env.DB.prepare('SELECT 1 AS x FROM trainers WHERE pw_lookup IS NOT NULL AND active = 1 LIMIT 1').first();
+    const email = await trainerEmail(req, env);
+    const r = await meRow(email ? email.toLowerCase() : null);
+    const ok = r && r.active;
+    return json({ setup: !any, signedIn: !!ok, me: ok ? pub(r) : null, guildPassword: !!env.GUILD_PASSWORD });
+  }
+
+  if (path === '/api/t/auth/setup' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const any = await env.DB.prepare('SELECT 1 AS x FROM trainers WHERE pw_lookup IS NOT NULL AND active = 1 LIMIT 1').first();
+    if (any) return bad('The Guild is already set up. Sign in instead.', 409);
+    if (!env.GUILD_PASSWORD) return bad('First add the GUILD_PASSWORD secret in Cloudflare (im-handy-app → Settings → Variables and Secrets), then try again.', 400);
+    if (await tooMany(env, null, ip)) return bad('Too many attempts. Wait 15 minutes and try again.', 429);
+    if (!safeEq(String(b.setupKey || ''), env.GUILD_PASSWORD)) { await failed(env, null, ip); return bad('That is not the Guild password.', 403); }
+    if (!KEY_RE.test(String(b.key || ''))) return bad('Choose a password.');
+    /* reuse an administrator row if one exists, otherwise make one */
+    let row = await env.DB.prepare("SELECT email FROM trainers WHERE role = 'admin' ORDER BY created_at LIMIT 1").first();
+    let email = row && row.email;
+    if (!email) {
+      email = 'admin';
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO trainers (email, name, role, active, created_at, created_by) VALUES (?, 'Administrator', 'admin', 1, ?, 'setup')"
+      ).bind(email, now()).run();
+    }
+    await env.DB.prepare("UPDATE trainers SET role = 'admin', active = 1, name = COALESCE(name, 'Administrator') WHERE email = ?").bind(email).run();
+    const why = await setPassword(env, email, b.key, false);
+    if (why) return bad(why, 409);
+    await audit(env, email, 'admin', 'trainer.setup_admin', email, null);
+    const r = await meRow(email);
+    return json({ me: pub(r) }, 200, { 'set-cookie': await newSession(env, req, email, true) });
+  }
+
+  if (path === '/api/t/auth/login' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const key = String(b.key || '');
+    if (!KEY_RE.test(key)) return bad('Enter your password.');
+    if (await tooMany(env, null, ip)) return bad('Too many attempts. Wait 15 minutes and try again.', 429);
+    const r = await env.DB.prepare('SELECT email, name, role, active, must_change, pw_hash, pw_salt FROM trainers WHERE pw_lookup = ?').bind(await lookupOf(key)).first();
+    const good = r && r.pw_hash && safeEq(await pwHash(r.pw_salt, key), r.pw_hash);
+    if (!good) { await failed(env, null, ip); return bad('That password is not right.', 401); }
+    if (!r.active) return bad('Your trainer account has been deactivated. Ask an administrator.', 403);
+    await env.DB.prepare('UPDATE trainers SET last_seen = ? WHERE email = ?').bind(now(), r.email).run();
+    await audit(env, r.email, r.role, 'trainer.sign_in', r.email, null);
+    return json({ me: pub(r) }, 200, { 'set-cookie': await newSession(env, req, r.email, b.remember !== false) });
+  }
+
+  if (path === '/api/t/auth/logout' && req.method === 'POST') {
+    const tok = cookieOf(req, COOKIE);
+    if (tok) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256b64(tok)).run();
+    return json({ ok: true }, 200, { 'set-cookie': CLEAR });
+  }
+
+  if (path === '/api/t/auth/password' && req.method === 'POST') {
+    const email = await trainerEmail(req, env);
+    if (!email) return bad('Sign in first.', 401);
+    const b = await req.json().catch(() => ({}));
+    if (!KEY_RE.test(String(b.next || ''))) return bad('Choose a new password.');
+    const r = await env.DB.prepare('SELECT email, role, active, pw_hash, pw_salt FROM trainers WHERE email = ?').bind(email.toLowerCase()).first();
+    if (!r || !r.active) return bad('Your trainer account has been deactivated.', 403);
+    if (await tooMany(env, r.email, ip)) return bad('Too many attempts. Wait 15 minutes and try again.', 429);
+    if (r.pw_hash && !safeEq(await pwHash(r.pw_salt, String(b.current || '')), r.pw_hash)) {
+      await failed(env, r.email, ip); return bad('Your current password is not right.', 403);
+    }
+    const why = await setPassword(env, r.email, b.next, false);
+    if (why) return bad(why, 409);
+    /* sign out everywhere else; this device stays signed in */
+    const tok = cookieOf(req, COOKIE), th = tok ? await sha256b64(tok) : '';
+    await env.DB.prepare('DELETE FROM sessions WHERE email = ? AND token_hash <> ?').bind(r.email, th).run();
+    await audit(env, r.email, r.role, 'trainer.password_change', r.email, null);
+    return json({ ok: true });
+  }
+  return null;
+}
+
 async function trainerEmail(req, env) {
-  if (env.DEV_TRAINER) return req.headers.get('x-dev-trainer') || null; /* local harness only */
-  return accessEmail(req, env);
+  if (env.DEV_TRAINER && req.headers.get('x-dev-trainer')) return req.headers.get('x-dev-trainer'); /* local harness only */
+  const s = await sessionEmail(req, env);
+  if (s) return s;
+  return accessEmail(req, env);   /* only if Cloudflare Access is configured */
 }
 
 const adminList = (env) => String(env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,;]+/).filter((x) => x && x.includes('@'));
@@ -139,10 +301,10 @@ const adminList = (env) => String(env.ADMIN_EMAILS || '').toLowerCase().split(/[
    when ADMIN_EMAILS is empty, so a fresh install is never without one. */
 async function trainerCtx(req, env) {
   const raw = await trainerEmail(req, env);
-  if (!raw) return { err: bad('This is for trainers. Sign in through Access.', 401) };
+  if (!raw) return { err: bad('Please sign in to the Trainer\u2019s Guild.', 401) };
   const email = raw.toLowerCase();
   const admins = adminList(env);
-  let row = await env.DB.prepare('SELECT email, name, role, active FROM trainers WHERE email = ?').bind(email).first();
+  let row = await env.DB.prepare('SELECT email, name, role, active, must_change FROM trainers WHERE email = ?').bind(email).first();
   if (!row) {
     let role = admins.includes(email) ? 'admin' : 'trainer';
     if (!admins.length) {
@@ -162,7 +324,7 @@ async function trainerCtx(req, env) {
     await env.DB.prepare('UPDATE trainers SET last_seen = ? WHERE email = ?').bind(now(), email).run();
   }
   if (!row.active) return { err: bad('Your trainer account has been deactivated. Ask an administrator.', 403) };
-  return { email, name: row.name, role: row.role, admin: row.role === 'admin' };
+  return { email, name: row.name, role: row.role, admin: row.role === 'admin', mustChange: !!row.must_change };
 }
 
 /* May this trainer see / act on this resident? Admins: always. */
@@ -531,15 +693,20 @@ async function withFeed(env, s) {
 /* ------------------------------------------------------------- trainer */
 
 async function trainerApi(req, env, path, url) {
+  if (path.startsWith('/api/t/auth/')) {
+    const r = await authApi(req, env, path);
+    return r || bad('No such route.', 404);
+  }
   const who = await trainerCtx(req, env);
   if (who.err) return who.err;
+  if (who.mustChange && path !== '/api/t/me') return json({ error: 'Choose your own password first.', mustChange: true }, 403);
   const me = who.email;
   /* "r" is the residents alias in every scoped query below */
   const scope = who.admin ? { sql: '1=1', args: [] } : { sql: 'r.trainer = ?', args: [me] };
 
   /* --- who am I ------------------------------------------------------ */
   if (path === '/api/t/me' && req.method === 'GET') {
-    return json({ email: me, name: who.name, role: who.role });
+    return json({ email: me, name: who.name, role: who.role, mustChange: who.mustChange });
   }
   if (path === '/api/t/me' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -694,7 +861,8 @@ async function trainerApi(req, env, path, url) {
   if (path === '/api/t/trainers' && req.method === 'GET') {
     if (!who.admin) return bad('Administrators only.', 403);
     const rs = await env.DB.prepare(
-      `SELECT t.email, t.name, t.role, t.active, t.created_at, t.last_seen,
+      `SELECT t.email, t.name, t.role, t.active, t.created_at, t.last_seen, t.must_change,
+              (t.pw_lookup IS NOT NULL) AS has_password,
               (SELECT COUNT(*) FROM residents r WHERE r.trainer = t.email AND r.active = 1) AS residents,
               (SELECT COUNT(*) FROM access_codes a WHERE a.trainer = t.email AND a.active = 1) AS codes
          FROM trainers t ORDER BY t.active DESC, t.role, t.email`
@@ -704,12 +872,20 @@ async function trainerApi(req, env, path, url) {
   if (path === '/api/t/trainer' && req.method === 'POST') {
     if (!who.admin) return bad('Administrators only.', 403);
     const b = await req.json().catch(() => ({}));
-    const email = str(b.email, 160).toLowerCase();
-    if (!EMAIL_RE.test(email)) return bad('Enter a valid email.');
+    /* a trainer is known by name; email is optional and only a label */
+    let email = str(b.email, 160).toLowerCase();
+    if (email && !EMAIL_RE.test(email) && !/^(admin|trainer-[a-z0-9]+)$/.test(email)) return bad('That email does not look right.');
+    if (!email) {
+      if (str(b.name, 120).length < 2) return bad('Enter the trainer’s name.');
+      email = newHandle();
+    }
     const role = b.role === 'admin' ? 'admin' : 'trainer';
     const active = b.active === false || b.active === 0 ? 0 : 1;
     if (email === me && (role !== 'admin' || !active)) return bad('You cannot remove your own administrator access.');
+    const key = b.key == null ? null : String(b.key);
+    if (key != null && !KEY_RE.test(key)) return bad('That temporary password could not be set.');
     const ex = await env.DB.prepare('SELECT email, role, active FROM trainers WHERE email = ?').bind(email).first();
+    if (!ex && !key) return bad('Give the new trainer a temporary password.');
     if (ex) {
       await env.DB.prepare('UPDATE trainers SET role = ?, active = ?, name = COALESCE(NULLIF(?, \'\'), name) WHERE email = ?')
         .bind(role, active, str(b.name, 120), email).run();
@@ -717,8 +893,18 @@ async function trainerApi(req, env, path, url) {
       await env.DB.prepare('INSERT INTO trainers (email, name, role, active, created_at, created_by) VALUES (?,?,?,?,?,?)')
         .bind(email, str(b.name, 120) || null, role, active, now(), me).run();
     }
-    await audit(env, me, who.role, ex ? 'trainer.update' : 'trainer.add', email, { role, active, before: ex || null });
-    return json({ ok: true, note: ex ? null : 'Also add this email to the Cloudflare Access policy so they can sign in.' });
+    if (key) {
+      const why = await setPassword(env, email, key, true);
+      if (why) {
+        if (!ex) await env.DB.prepare('DELETE FROM trainers WHERE email = ?').bind(email).run();
+        return bad(why, 409);
+      }
+    }
+    /* a deactivated trainer, or one whose password was just reset, is signed out everywhere */
+    if (!active || key) await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
+    await audit(env, me, who.role, ex ? (key ? 'trainer.password_reset' : 'trainer.update') : 'trainer.add', email, { role, active, before: ex || null });
+    return json({ ok: true, email, note: ex ? (key ? 'Password reset. They choose a new one when they next sign in.' : null)
+                                  : 'Trainer added. Give them the temporary password; they choose their own when they first sign in.' });
   }
   if (path === '/api/t/audit' && req.method === 'GET') {
     const rs = who.admin
@@ -899,6 +1085,11 @@ export default {
       return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
+    /* trainer calls ride on a cookie, so only this site may make them */
+    if (req.method !== 'GET' && path.startsWith('/api/t/')) {
+      const o = req.headers.get('origin');
+      if (o && o !== url.origin) return bad('Cross-site request refused.', 403);
+    }
 
     try {
       await ensureSchema(env);

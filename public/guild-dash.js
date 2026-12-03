@@ -42,6 +42,13 @@
   function ymd(t) { if (!t) return '—'; return new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }
   function pct(v) { return v == null ? '—' : Math.round(v) + '%' }
   function frac(v) { return v == null ? '—' : Math.round(v * 100) + '%' }
+  /* trainers are shown by name; the internal id is only a fallback */
+  function tname(id) {
+    var t = (D.trainers || []).filter(function (x) { return x.email === id })[0];
+    if (t && t.name) return t.name;
+    if (D.me && id === D.me.email) return D.me.name || 'me';
+    return /@/.test(id) ? id : 'Trainer';
+  }
   function pill(s) {
     var c = { 'Mastered': 'm', 'On track': 'o', 'In progress': 'p' }[s] || 'n';
     return '<span class="db-pill ' + c + '">' + h(s || 'Not started') + '</span>';
@@ -171,15 +178,23 @@
       '</div><div class="db-wrap" id="dbRes"></div></section>' +
 
       '<section class="card" id="dbAdmin" style="display:none"><h3>Trainers <span class="db-role">admin</span></h3>' +
-      '<p class="db-lead">Who may use the Guild, and as what. A new trainer also needs their email in the Cloudflare Access policy to sign in.</p>' +
-      '<form class="db-row" id="dbTrF"><label style="flex:2 1 200px">Email<input id="dbtEmail" type="email" placeholder="trainer@hospital.ph"></label>' +
-      '<label style="flex:2 1 160px">Name<input id="dbtName" placeholder="Dr. Juan Santos"></label>' +
+      '<p class="db-lead">Who may open the Guild, and as what. Trainers sign in with a password only, so each one needs a different password. Give a new trainer a temporary password; they choose their own the first time they sign in.</p>' +
+      '<form class="db-row" id="dbTrF"><label style="flex:2 1 180px">Name<input id="dbtName" placeholder="Dr. Juan Santos" autocomplete="off"></label>' +
+      '<label style="flex:2 1 180px">Email <span style="font-weight:400">(optional)</span><input id="dbtEmail" type="email" placeholder="for your records" autocomplete="off"></label>' +
       '<label style="flex:1 1 110px">Role<select id="dbtRole"><option value="trainer">Trainer</option><option value="admin">Administrator</option></select></label>' +
-      '<button class="db-btn" type="submit">Add trainer</button></form>' +
+      '<label style="flex:1 1 150px">Temporary password<input id="dbtPw" type="text" placeholder="At least 8 characters" autocomplete="off"></label>' +
+      '<button class="db-btn" type="submit" id="dbtGo">Add trainer</button></form>' +
       '<div class="db-wrap" id="dbTrainers"></div>' +
       '<h3 style="margin-top:18px">Audit log</h3><p class="db-lead">Enrollments and every change to codes, residents and trainers.</p>' +
       '<div class="db-wrap" id="dbAudit"></div></section>' +
 
+      '<section class="card"><h3>My account</h3><p class="db-lead" id="dbAcct"></p>' +
+      '<form class="db-row" id="dbNmF"><label style="flex:2 1 220px">Your name <span style="font-weight:400">(residents see this)</span><input id="dbmN" placeholder="Dr. Juan Santos" autocomplete="off"></label>' +
+      '<button class="db-btn ghost" type="submit">Save name</button></form>' +
+      '<form class="db-row" id="dbPwF"><label style="flex:1 1 170px">Current password<input id="dbpC" type="password" autocomplete="current-password"></label>' +
+      '<label style="flex:1 1 170px">New password<input id="dbpN" type="password" placeholder="At least 8 characters" autocomplete="new-password"></label>' +
+      '<label style="flex:1 1 170px">Type it again<input id="dbpQ" type="password" autocomplete="new-password"></label>' +
+      '<button class="db-btn ghost" type="submit" id="dbpGo">Change password</button></form></section>' +
       '<section class="card" id="dbMyLog" style="display:none"><h3>My recent actions</h3><div class="db-wrap" id="dbAuditMine"></div></section>';
     (document.querySelector('.ppane') || document.body).parentNode.appendChild(pane);
 
@@ -194,6 +209,13 @@
     $('dbCodeF').addEventListener('submit', makeCode);
     $('dbAddF').addEventListener('submit', addResident);
     $('dbTrF').addEventListener('submit', addTrainer);
+    $('dbPwF').addEventListener('submit', changePw);
+    $('dbNmF').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = $('dbmN').value.trim();
+      if (n.length < 2) { toast('Enter your name.', true); return }
+      api('/api/t/me', { method: 'POST', body: { name: n } }).then(function () { toast('Name saved'); return load() }, function (x) { toast(x.message, true) });
+    });
     $('dbQ').addEventListener('input', function () { F.q = this.value.trim().toLowerCase(); drawResidents() });
     $('dbSt').addEventListener('change', function () { F.status = this.value; drawResidents() });
     $('dbPr').addEventListener('change', function () { F.prog = this.value; drawResidents() });
@@ -233,7 +255,7 @@
   /* --------------------------------------------------------- drawing */
   function draw() {
     if (D.err) {
-      var msg = D.err.status === 401 ? 'You are not signed in as a trainer. Sign in through Cloudflare Access and reload.'
+      var msg = D.err.status === 401 ? 'You are signed out. Reload the page to sign in again.'
         : D.err.status === 403 ? D.err.message
         : 'Could not reach the server: ' + D.err.message;
       $('dbWho').textContent = '';
@@ -243,10 +265,12 @@
       return;
     }
     var admin = D.me.role === 'admin';
-    $('dbWho').innerHTML = 'Signed in as <b>' + h(D.me.name || D.me.email) + '</b>' + (D.me.name ? ' · ' + h(D.me.email) : '') +
+    $('dbWho').innerHTML = 'Signed in as <b>' + h(D.me.name || D.me.email) + '</b>' +
       '<span class="db-role">' + (admin ? 'Administrator' : 'Trainer') + '</span>' +
       (admin ? ' <span style="font-size:.74rem">· you see every trainer’s residents</span>' : '');
     $('dbAdmin').style.display = admin ? '' : 'none';
+    if (document.activeElement !== $('dbmN')) $('dbmN').value = D.me.name || '';
+    $('dbAcct').textContent = 'Signed in as ' + (D.me.name || 'trainer') + '. Your password is also how the Guild knows it is you, so keep it to yourself. Changing it signs you out on your other devices.';
     $('dbMyLog').style.display = admin ? 'none' : '';
     $('dbTrL').style.display = admin ? '' : 'none';
     $('dbcOwnerL').style.display = admin ? '' : 'none';
@@ -299,7 +323,7 @@
         var st = codeState(c);
         return '<tr class="' + (st[1] === 'off' ? 'dim' : '') + '"><td><span class="code">' + h(c.code) + '</span></td>' +
           '<td>' + h(c.label || '—') + '<span class="sub">' + h([c.cohort, c.year].filter(Boolean).join(' · ')) + '</span></td>' +
-          (admin ? '<td class="hide-sm">' + h(c.trainer) + '</td>' : '') +
+          (admin ? '<td class="hide-sm">' + h(tname(c.trainer)) + '</td>' : '') +
           '<td>' + c.uses + (c.max_uses ? ' / ' + c.max_uses : '') + '</td>' +
           '<td class="hide-sm">' + (c.expires_at ? ymd(c.expires_at) : 'Never') + '</td>' +
           '<td><span class="db-pill ' + st[1] + '">' + st[0] + '</span></td>' +
@@ -381,7 +405,7 @@
         return '<tr class="click' + (r.active ? '' : ' dim') + '" data-id="' + r.id + '"><td><b>' + h(r.name) + '</b>' +
           '<span class="sub">' + h(r.email || 'no email') + (r.active ? '' : ' · removed') + '</span></td>' +
           '<td class="hide-sm">' + h(r.year || '—') + '</td>' +
-          (admin ? '<td class="hide-sm">' + h(r.trainer || '—') + '</td>' : '') +
+          (admin ? '<td class="hide-sm">' + h(r.trainer ? tname(r.trainer) : '—') + '</td>' : '') +
           '<td>' + (r.overall == null ? '<span class="sub">not synced yet</span>' : '<div class="db-bar"><i style="width:' + Math.max(0, Math.min(100, r.overall)) + '%"></i></div><span class="sub">' + Math.round(r.overall) + '% · ' + (t.chR || 0) + '/' + (t.chT || 0) + '</span>') + '</td>' +
           '<td>' + pct(t.testAvg) + '<span class="sub">' + (t.tests || 0) + ' test' + (t.tests === 1 ? '' : 's') + '</span></td>' +
           '<td class="hide-sm">' + (r.papers_done + r.osce_done) + ' done<span class="sub">' + (r.papers_pending + r.osce_pending) + ' pending</span></td>' +
@@ -395,11 +419,13 @@
     $('dbTrainers').innerHTML = '<table><thead><tr><th>Trainer</th><th>Role</th><th>Residents</th><th class="hide-sm">Active codes</th><th class="hide-sm">Last seen</th><th></th></tr></thead><tbody>' +
       D.trainers.map(function (t) {
         var me = t.email === D.me.email;
-        return '<tr class="' + (t.active ? '' : 'dim') + '"><td><b>' + h(t.name || t.email) + '</b><span class="sub">' + h(t.email) + (me ? ' · you' : '') + '</span></td>' +
-          '<td><span class="db-pill ' + (t.role === 'admin' ? 'o' : '') + '">' + (t.role === 'admin' ? 'Administrator' : 'Trainer') + '</span>' + (t.active ? '' : ' <span class="db-pill off">Deactivated</span>') + '</td>' +
+        return '<tr class="' + (t.active ? '' : 'dim') + '"><td><b>' + h(t.name || t.email) + '</b><span class="sub">' + h(/@/.test(t.email) ? t.email : '') + (me ? (/@/.test(t.email) ? ' · ' : '') + 'you' : '') + '</span></td>' +
+          '<td><span class="db-pill ' + (t.role === 'admin' ? 'o' : '') + '">' + (t.role === 'admin' ? 'Administrator' : 'Trainer') + '</span>' + (t.active ? '' : ' <span class="db-pill off">Deactivated</span>') +
+          (!t.has_password ? ' <span class="db-pill p">No password yet</span>' : (t.must_change ? ' <span class="db-pill p">Temporary password</span>' : '')) + '</td>' +
           '<td>' + t.residents + '</td><td class="hide-sm">' + t.codes + '</td><td class="hide-sm">' + ago(t.last_seen) + '</td>' +
           '<td style="white-space:nowrap">' + (me ? '' :
             '<button class="db-btn ghost sm" data-role="' + h(t.email) + '">' + (t.role === 'admin' ? 'Make trainer' : 'Make admin') + '</button> ' +
+            '<button class="db-btn ghost sm" data-reset="' + h(t.email) + '">Reset password</button> ' +
             (t.active ? '<button class="db-btn warn sm" data-tact="' + h(t.email) + '">Deactivate</button>' : '<button class="db-btn ghost sm" data-tact="' + h(t.email) + '">Reactivate</button>')) + '</td></tr>';
       }).join('') + '</tbody></table>';
     var by = {}; D.trainers.forEach(function (t) { by[t.email] = t });
@@ -408,6 +434,15 @@
         var t = by[b.getAttribute('data-role')], role = t.role === 'admin' ? 'trainer' : 'admin';
         if (!confirm((role === 'admin' ? 'Make ' : 'Remove administrator rights from ') + (t.name || t.email) + (role === 'admin' ? ' an administrator? They will see every trainer’s residents.' : '?'))) return;
         saveTrainer({ email: t.email, role: role, active: !!t.active });
+      };
+    });
+    [].forEach.call($('dbTrainers').querySelectorAll('[data-reset]'), function (b) {
+      b.onclick = function () {
+        var t = by[b.getAttribute('data-reset')];
+        var pw = prompt('New temporary password for ' + (t.name || t.email) + ' (at least 8 characters).\n\nThey will be signed out everywhere and asked to choose their own password at next sign-in.', '');
+        if (pw === null) return;
+        if (pw.length < 8) { toast('Use at least 8 characters.', true); return }
+        TGAuth.derive(pw).then(function (k) { return saveTrainer({ email: t.email, role: t.role, active: !!t.active, key: k }) });
       };
     });
     [].forEach.call($('dbTrainers').querySelectorAll('[data-tact]'), function (b) {
@@ -425,17 +460,34 @@
   }
   function addTrainer(e) {
     e.preventDefault();
-    var email = $('dbtEmail').value.trim();
-    if (!email) { toast('Enter the trainer’s email.', true); return }
-    saveTrainer({ email: email, name: $('dbtName').value.trim(), role: $('dbtRole').value, active: true })
-      .then(function () { $('dbTrF').reset() });
+    var email = $('dbtEmail').value.trim().toLowerCase(), name = $('dbtName').value.trim(), pw = $('dbtPw').value, b = $('dbtGo');
+    if (name.length < 2) { toast('Enter the trainer’s name.', true); return }
+    if (pw.length < 8) { toast('Give them a temporary password of at least 8 characters.', true); return }
+    b.disabled = true;
+    TGAuth.derive(pw).then(function (k) {
+      return saveTrainer({ email: email, name: $('dbtName').value.trim(), role: $('dbtRole').value, active: true, key: k });
+    }).then(function () { $('dbTrF').reset() }).then(function () { b.disabled = false }, function () { b.disabled = false });
+  }
+  function changePw(e) {
+    e.preventDefault();
+    var c = $('dbpC').value, n = $('dbpN').value, b = $('dbpGo');
+    if (!c) { toast('Enter your current password.', true); return }
+    if (n.length < 8) { toast('Use at least 8 characters for the new password.', true); return }
+    if (n !== $('dbpQ').value) { toast('The two new passwords do not match.', true); return }
+    b.disabled = true; b.textContent = 'Saving…';
+    Promise.all([TGAuth.derive(c), TGAuth.derive(n)]).then(function (k) {
+      return api('/api/t/auth/password', { method: 'POST', body: { current: k[0], next: k[1] } });
+    }).then(function () { toast('Password changed'); $('dbPwF').reset() }, function (x) { toast(x.message, true) })
+      .then(function () { b.disabled = false; b.textContent = 'Change password' });
   }
 
   var ACT = {
     'code.create': 'made access code', 'code.deactivate': 'deactivated code', 'code.reactivate': 'reactivated code',
     'resident.enroll': 'enrolled', 'resident.issue_code': 'issued a resident code to', 'resident.deactivate': 'removed resident',
     'resident.reactivate': 'restored resident', 'resident.reassign': 'moved resident', 'resident.profile_update': 'updated own profile',
-    'trainer.add': 'added trainer', 'trainer.update': 'changed trainer', 'trainer.first_sign_in': 'first sign-in'
+    'trainer.add': 'added trainer', 'trainer.update': 'changed trainer', 'trainer.first_sign_in': 'first sign-in',
+    'trainer.setup_admin': 'set up the Guild as administrator', 'trainer.sign_in': 'signed in', 'trainer.password_change': 'changed own password',
+    'trainer.password_reset': 'reset the password of'
   };
   function drawAudit(id) {
     var L = D.audit || [];
@@ -579,6 +631,8 @@
     drawResidents();
     load();
     schedule();
+    /* the first load may run before sign-in finishes; load again once in */
+    document.addEventListener('tg-unlocked', function () { load() });
     document.addEventListener('visibilitychange', function () { if (visible()) load() });
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();

@@ -58,25 +58,24 @@ Save and deploy. Every commit to `main` now deploys by itself.
 Check: open `https://im-handy-app.<your-subdomain>.workers.dev/api/health`
 → `{"ok":true,"residents":0}`.
 
-### 5. Lock the Trainer's Guild (Cloudflare Access)
+### 5. Trainer sign-in (built in, password only)
 
-1. **Zero Trust → Access → Applications → Add → Self-hosted**.
-2. Hostname: `im-handy-app.<your-subdomain>.workers.dev`, added twice —
-   path `guild` and path `api/t`. (Add your own domain the same way if you
-   use one.)
-3. Policy: **Allow → Include → Emails** → your trainers' emails. Save.
-4. Copy the **AUD tag** (app → Overview) and the **team domain**
-   (Zero Trust → Settings → Custom Pages).
-5. On GitHub, edit `wrangler.toml` `[vars]` → `ACCESS_TEAM_DOMAIN` and
-   `ACCESS_AUD` → **Commit directly to the main branch**. It redeploys.
-
-6. Add the Guild password as a secret: **im-handy-app → Settings →
+1. Add the Guild password as a secret: **im-handy-app → Settings →
    Variables and Secrets → Add → Type: Secret**, name `GUILD_PASSWORD`,
-   value = the Guild password. Trainers signed in through Access are then
-   let in without typing it; the file still asks for it if opened anywhere
-   else.
+   value = the Guild password. Deploy.
+2. Open `/guild/`. The first time, it shows **First-time setup**: the Guild
+   password (as proof) and a password of your own. That makes you the
+   administrator and signs you in. Set the name residents see under
+   **My account**.
+3. You stay signed in on that device for 30 days, or until you press
+   **Log out**. The question bank opens by itself after sign-in.
+4. Add other trainers on the Dashboard (**Trainers** card) by name, with a
+   temporary password. They sign in with that password alone and then choose
+   their own. Passwords double as usernames, so each must be different.
+   Forgotten passwords: an administrator presses **Reset password**.
 
-Until step 5 is done, `/guild/` refuses everyone. That is on purpose.
+Do not put a Cloudflare Access application in front of the site: it would
+add Cloudflare's own email login on top of this one.
 
 ### 6. Enrollment and the Trainer Dashboard
 
@@ -84,10 +83,9 @@ The database tables are created and upgraded **by the Worker itself** the
 first time anything calls `/api/…`. Running `schema-console.sql` by hand is
 no longer needed (it is kept only for reference).
 
-- **Roles.** Administrator, Trainer, Resident. The first trainer to open the
-  Guild becomes administrator unless `ADMIN_EMAILS` in `wrangler.toml` names
-  someone. Administrators add trainers (Dashboard → Trainers); each trainer
-  also needs their email in the Cloudflare Access policy.
+- **Roles.** Administrator, Trainer, Resident. The administrator is made on
+  the first-time setup screen. Administrators add trainers (Dashboard →
+  Trainers) by name with a temporary password.
 - **Access codes.** Guild → 🎓 Dashboard → *Enrollment access codes* →
   Generate code (optional label, cohort, year, max uses, expiry). Deactivate
   or reactivate any time.

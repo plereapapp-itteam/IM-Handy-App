@@ -661,75 +661,189 @@ window.TG=(function(){
           lock:function(){KEY=null;try{sessionStorage.removeItem(SK)}catch(e){}}};
 })();
 
+/* ---- Trainer sign-in -------------------------------------------------
+   Online, the Guild opens with the trainer's own password; nothing else is
+   asked. The password is stretched here (PBKDF2-SHA256, 210,000 rounds) and
+   only that key is sent; the server never sees the password.
+   After sign-in the Worker hands over the file password (GUILD_PASSWORD
+   secret) and the question bank unlocks by itself. A sign-in lasts 30 days
+   on this device unless the trainer logs out.
+   Opened from a file (USB copy), the old screen asks for the Guild
+   password instead. */
+window.TGAuth=(function(){
+  function b64(u){var s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+  async function derive(pw){
+    var s=crypto.subtle, base=await s.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    var bits=await s.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('ple-reap-guild:v2'),iterations:210000,hash:'SHA-256'},base,256);
+    return b64(new Uint8Array(bits));
+  }
+  function api(path,body){
+    var h={'content-type':'application/json'}, dev=null;
+    try{dev=localStorage.getItem('tg.dev.trainer')}catch(e){}
+    if(dev)h['x-dev-trainer']=dev;
+    return fetch(path,{method:body?'POST':'GET',credentials:'same-origin',headers:h,body:body?JSON.stringify(body):undefined})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){
+        if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status,data:j});return j})});
+  }
+  return {derive:derive,api:api};
+})();
+
 (function(){
+  var online=location.protocol!=='file:', tempKey=null, who=null;
   var ov=document.createElement('div');
   ov.id='tgLock';
+  var F=function(id,label,type,ph,ac){return '<label class="tgl-l">'+label+'<input id="'+id+'" type="'+(type||'text')+'" placeholder="'+(ph||'')+'" autocomplete="'+(ac||'off')+'" spellcheck="false"></label>'};
   ov.innerHTML='<div class="tgl-card">'+
-    '<div class="tgl-seal">\u2695</div>'+
+    '<div class="tgl-seal">⚕</div>'+
     '<div class="tgl-k">PLE REAP Medicine</div>'+
-    '<h2>Trainer\u2019s Guild</h2>'+
-    '<p>This file holds the question bank and the OSCE stations with their checklists and diagnoses. '+
-    'It stays encrypted until you enter the trainer password.</p>'+
-    '<form id="tglF" autocomplete="off"><input id="tglP" type="password" placeholder="Trainer password" '+
-    'autocomplete="current-password" spellcheck="false"><button type="submit" id="tglB">Unlock</button></form>'+
+    '<h2>Trainer’s Guild</h2>'+
+
+    '<form id="tglIn" class="tgl-f" style="display:none" novalidate><p>Enter your trainer password.</p>'+
+      F('tgiP','Password','password','','current-password')+
+      '<label class="tgl-c"><input type="checkbox" id="tgiR" checked> Keep me signed in on this device for 30 days</label>'+
+      '<button type="submit" id="tgiB">Sign in</button>'+
+      '<div class="tgl-note">Forgot your password? Ask an administrator to reset it.</div></form>'+
+
+    '<form id="tglSet" class="tgl-f" style="display:none" novalidate><p><b>First-time setup.</b> Choose the administrator password. '+
+      'To prove it is you, enter the Guild password first.</p>'+
+      F('tgsG','Guild password','password','The password you were given for this file')+
+      F('tgsP','Choose your password','password','At least 8 characters','new-password')+F('tgsQ','Type it again','password','','new-password')+
+      '<button type="submit" id="tgsB">Create administrator account</button></form>'+
+
+    '<form id="tglChg" class="tgl-f" style="display:none" novalidate><p>Welcome! Choose your own password to replace the temporary one.</p>'+
+      '<div id="tgcCurW">'+F('tgcC','Temporary password','password','','current-password')+'</div>'+
+      F('tgcP','New password','password','At least 8 characters','new-password')+F('tgcQ','Type it again','password','','new-password')+
+      '<button type="submit" id="tgcB">Save and continue</button></form>'+
+
+    '<form id="tglF" class="tgl-f" style="display:none" autocomplete="off"><p id="tglFp">This file holds the question bank and the OSCE stations with their checklists and diagnoses. '+
+      'It stays encrypted until you enter the trainer password.</p>'+
+      '<div class="tgl-row"><input id="tglP" type="password" placeholder="Trainer password" autocomplete="current-password" spellcheck="false"><button type="submit" id="tglB">Unlock</button></div></form>'+
+
     '<div class="tgl-msg" id="tglM"></div></div>';
   var st=document.createElement('style');
   st.textContent='#tgLock{position:fixed;inset:0;z-index:99999;background:var(--bg,#0B0E14);'+
-    'display:grid;place-items:center;padding:24px}'+
-    '#tgLock .tgl-card{width:min(420px,100%);text-align:center;background:var(--panel,#141924);'+
+    'display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px}'+
+    '#tgLock .tgl-card{width:min(430px,100%);margin:auto 0;text-align:center;background:var(--panel,#141924);'+
     'border:1px solid var(--line,#2A3242);border-radius:18px;padding:30px 26px}'+
     '#tgLock .tgl-seal{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;'+
     'font-size:26px;color:#0B0E14;background:var(--gold,#F2C14E)}'+
     '#tgLock .tgl-k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold,#F2C14E)}'+
     '#tgLock h2{margin:4px 0 10px;font-size:1.5rem;color:var(--ink,#E8ECF4)}'+
-    '#tgLock p{margin:0 0 18px;font-size:.88rem;line-height:1.6;color:var(--ink-soft,#9AA6BC)}'+
-    '#tgLock form{display:flex;gap:8px}'+
-    '#tgLock input{flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid var(--line,#2A3242);'+
+    '#tgLock p{margin:0 0 16px;font-size:.88rem;line-height:1.6;color:var(--ink-soft,#9AA6BC)}'+
+    '#tgLock p b{color:var(--ink,#E8ECF4)}'+
+    '#tgLock .tgl-f{text-align:left}'+
+    '#tgLock .tgl-f p{text-align:center}'+
+    '#tgLock .tgl-l{display:block;margin:0 0 11px;font-size:.78rem;font-weight:700;color:var(--ink-soft,#9AA6BC)}'+
+    '#tgLock .tgl-l input{display:block;width:100%;box-sizing:border-box;margin-top:5px}'+
+    '#tgLock .tgl-c{display:flex;gap:8px;align-items:center;margin:2px 0 14px;font-size:.8rem;color:var(--ink-soft,#9AA6BC)}'+
+    '#tgLock .tgl-row{display:flex;gap:8px}'+
+    '#tgLock input:not([type=checkbox]){flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid var(--line,#2A3242);'+
     'background:var(--bg,#0B0E14);color:var(--ink,#E8ECF4);font:inherit}'+
     '#tgLock input:focus{outline:2px solid var(--gold,#F2C14E);outline-offset:1px}'+
-    '#tgLock button{padding:11px 18px;border-radius:11px;border:0;cursor:pointer;font-weight:700;'+
+    '#tgLock button{padding:11px 18px;border-radius:11px;border:0;cursor:pointer;font-weight:700;font:inherit;font-weight:800;'+
     'background:var(--gold,#F2C14E);color:#0B0E14}'+
+    '#tgLock .tgl-f>button{display:block;width:100%;margin-top:4px}'+
     '#tgLock button[disabled]{opacity:.6;cursor:default}'+
-    '#tgLock .tgl-msg{min-height:20px;margin-top:12px;font-size:.84rem;color:var(--red,#B04A42)}'+
+    '#tgLock .tgl-note{margin-top:12px;font-size:.76rem;color:var(--ink-soft,#9AA6BC);text-align:center}'+
+    '#tgLock .tgl-msg{min-height:20px;margin-top:12px;font-size:.84rem;color:#F28B82}'+
     '#tgLock .tgl-msg.work{color:var(--ink-soft,#9AA6BC)}';
-  function show(){
-    document.head.appendChild(st); document.body.appendChild(ov);
-    var f=ov.querySelector('#tglF'), p=ov.querySelector('#tglP'),
-        b=ov.querySelector('#tglB'), m=ov.querySelector('#tglM');
-    p.focus();
-    f.addEventListener('submit',function(e){
-      e.preventDefault();
-      if(!p.value){m.className='tgl-msg';m.textContent='Enter the password.';return}
-      b.disabled=true; m.className='tgl-msg work'; m.textContent='Unlocking\u2026';
-      /* PBKDF2 at 250k rounds takes a moment; let the message paint first */
-      setTimeout(function(){
-        TG.unlock(p.value).then(done,function(err){
-          b.disabled=false; m.className='tgl-msg';
-          m.textContent=/cannot unlock/.test(err&&err.message||'')?err.message:'That password does not open this file.';
-          p.select();
-        });
-      },30);
+
+  function $(id){return ov.querySelector('#'+id)}
+  function msg(t,work){var m=$('tglM'); m.className='tgl-msg'+(work?' work':''); m.textContent=t||''}
+  function mode(m){
+    ['tglIn','tglSet','tglChg','tglF'].forEach(function(id){ $(id).style.display=id===m?'':'none' });
+    if(!ov.parentNode){ document.head.appendChild(st); document.body.appendChild(ov) }
+    var first=$(m).querySelector('input:not([type=checkbox])'); if(first) setTimeout(function(){first.focus()},30);
+  }
+  function busy(id,on,label){var b=$(id); b.disabled=on; if(label)b.textContent=label}
+  function done(){ ov.remove(); st.remove(); document.dispatchEvent(new CustomEvent('tg-unlocked')) }
+  function pwOk(a,b){ if(a.length<8){msg('Use at least 8 characters for the password.');return false} if(a!==b){msg('The two passwords do not match.');return false} return true }
+  function err(e){ return e&&e.status?e.message:'Could not reach the server. Check your connection and try again.' }
+
+  /* after signing in: open the question bank without asking for anything else */
+  function openGuild(){
+    msg('Opening the Guild…',true);
+    return TG.resume().then(function(ok){
+      if(ok) return done();
+      return TGAuth.api('/api/t/guild-pass').then(function(j){
+        return TG.unlock(j.password).then(done);
+      });
+    }).catch(function(){
+      /* signed in, but the file password is not stored in Cloudflare (or differs) */
+      $('tglFp').textContent='You are signed in. To open the question bank, enter the Guild password once. (An administrator can store it as the GUILD_PASSWORD secret so this step disappears.)';
+      msg(''); mode('tglF');
     });
   }
-  function done(){ ov.remove(); st.remove(); document.dispatchEvent(new CustomEvent('tg-unlocked')) }
-  function auto(){
-    if(location.protocol==='file:') return Promise.resolve(false);
-    return fetch('/api/t/guild-pass',{credentials:'same-origin',cache:'no-store'})
-      .then(function(r){ return r.ok?r.json():null })
-      .then(function(j){ return j&&j.password ? TG.unlock(j.password).then(function(){return true}) : false })
-      .catch(function(){ return false });
+  function after(me){
+    who=me;
+    if(me&&me.mustChange){ $('tgcCurW').style.display=tempKey?'none':''; msg(''); mode('tglChg'); return }
+    openGuild();
   }
-  function start(){ TG.resume().then(function(ok){ return ok||auto() }).then(function(ok){ if(ok) done(); else show() },show) }
+
+  $('tglIn').addEventListener('submit',function(e){
+    e.preventDefault();
+    var pw=$('tgiP').value;
+    if(!pw){msg('Enter your password.');return}
+    busy('tgiB',true,'Signing in…'); msg('',true);
+    TGAuth.derive(pw).then(function(k){
+      tempKey=k;
+      return TGAuth.api('/api/t/auth/login',{key:k,remember:$('tgiR').checked});
+    }).then(function(j){ busy('tgiB',false,'Sign in'); $('tgiP').value=''; after(j.me) })
+      .catch(function(x){ tempKey=null; busy('tgiB',false,'Sign in'); msg(err(x)) });
+  });
+  $('tglSet').addEventListener('submit',function(e){
+    e.preventDefault();
+    var g=$('tgsG').value, p=$('tgsP').value;
+    if(!g){msg('Enter the Guild password.');return}
+    if(!pwOk(p,$('tgsQ').value))return;
+    busy('tgsB',true,'Creating…'); msg('',true);
+    TGAuth.derive(p).then(function(k){ return TGAuth.api('/api/t/auth/setup',{key:k,setupKey:g}) })
+      .then(function(j){ return TG.unlock(g).then(function(){ done() },function(){ after(j.me) }) })
+      .catch(function(x){ busy('tgsB',false,'Create administrator account'); msg(err(x)) });
+  });
+  $('tglChg').addEventListener('submit',function(e){
+    e.preventDefault();
+    var p=$('tgcP').value; if(!pwOk(p,$('tgcQ').value))return;
+    busy('tgcB',true,'Saving…'); msg('',true);
+    Promise.all([tempKey?Promise.resolve(tempKey):TGAuth.derive($('tgcC').value), TGAuth.derive(p)])
+      .then(function(k){ return TGAuth.api('/api/t/auth/password',{current:k[0],next:k[1]}) })
+      .then(function(){ tempKey=null; who.mustChange=false; busy('tgcB',false,'Save and continue'); openGuild() })
+      .catch(function(x){ busy('tgcB',false,'Save and continue'); msg(err(x)) });
+  });
+  $('tglF').addEventListener('submit',function(e){
+    e.preventDefault();
+    var p=$('tglP');
+    if(!p.value){msg('Enter the password.');return}
+    busy('tglB',true); msg('Unlocking…',true);
+    /* PBKDF2 at 250k rounds takes a moment; let the message paint first */
+    setTimeout(function(){
+      TG.unlock(p.value).then(done,function(x){
+        busy('tglB',false); msg(/cannot unlock/.test(x&&x.message||'')?x.message:'That password does not open this file.'); p.select();
+      });
+    },30);
+  });
+
+  function start(){
+    if(!online){ TG.resume().then(function(ok){ if(ok)done(); else mode('tglF') },function(){mode('tglF')}); return }
+    TGAuth.api('/api/t/auth/status').then(function(s){
+      if(s.signedIn) return after(s.me);
+      TG.lock();                                   /* no account, no cached key */
+      mode(s.setup?'tglSet':'tglIn');
+    }).catch(function(){
+      /* server unreachable: fall back to the file password */
+      TG.resume().then(function(ok){ if(ok)done(); else mode('tglF') });
+    });
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start); else start();
-  /* Log out: forget the unlocked key on this device, then end the
-     Cloudflare Access session so the next visit asks for the email code. */
+
+  /* Log out: end the sign-in on this device and forget the unlocked key. */
   function wireLogout(){
     var b=document.getElementById('tgLogout'); if(!b) return;
     b.addEventListener('click',function(){
-      if(!confirm('Log out of the Trainer\u2019s Guild?')) return;
+      if(!confirm('Log out of the Trainer’s Guild?')) return;
       TG.lock();
-      if(location.protocol==='file:'){ location.reload(); return }
-      location.href='/cdn-cgi/access/logout';
+      if(!online){ location.reload(); return }
+      TGAuth.api('/api/t/auth/logout',{}).catch(function(){}).then(function(){ location.reload() });
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireLogout); else wireLogout();

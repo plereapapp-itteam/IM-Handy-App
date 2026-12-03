@@ -1,5 +1,4 @@
 -- Reference copy. The Worker applies this itself on first use (src/schema.js).
--- For the D1 Console use schema-console.sql (no comments).
 CREATE TABLE IF NOT EXISTS residents ( id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, year TEXT, cohort TEXT, active INTEGER NOT NULL DEFAULT 1, created_by TEXT, created_at INTEGER NOT NULL, last_seen INTEGER );
 CREATE INDEX IF NOT EXISTS ix_res_cohort ON residents(cohort, active);
 CREATE TABLE IF NOT EXISTS progress ( resident_id INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE, k TEXT NOT NULL, v TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (resident_id, k) );
@@ -34,3 +33,14 @@ CREATE INDEX IF NOT EXISTS ix_res_trainer ON residents(trainer, active);
 CREATE TABLE IF NOT EXISTS resident_summary ( resident_id INTEGER PRIMARY KEY REFERENCES residents(id) ON DELETE CASCADE, data TEXT NOT NULL, overall REAL, status TEXT, updated_at INTEGER NOT NULL );
 CREATE TABLE IF NOT EXISTS audit ( id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, role TEXT, action TEXT NOT NULL, target TEXT, detail TEXT, at INTEGER NOT NULL );
 CREATE INDEX IF NOT EXISTS ix_audit_at ON audit(at DESC);
+ALTER TABLE trainers ADD COLUMN pw_hash TEXT;
+ALTER TABLE trainers ADD COLUMN pw_salt TEXT;
+ALTER TABLE trainers ADD COLUMN pw_set_at INTEGER;
+ALTER TABLE trainers ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS sessions ( token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_used INTEGER, ua TEXT );
+CREATE INDEX IF NOT EXISTS ix_sess_email ON sessions(email);
+CREATE TABLE IF NOT EXISTS login_fail ( id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, ip TEXT, at INTEGER NOT NULL );
+CREATE INDEX IF NOT EXISTS ix_lf_email ON login_fail(email, at);
+CREATE INDEX IF NOT EXISTS ix_lf_ip ON login_fail(ip, at);
+ALTER TABLE trainers ADD COLUMN pw_lookup TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tr_lookup ON trainers(pw_lookup) WHERE pw_lookup IS NOT NULL;

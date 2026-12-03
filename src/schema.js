@@ -7,7 +7,10 @@
  *
  * Step 1 is the original schema. Step 2 adds trainers and roles, enrollment
  * access codes, the trainer each resident belongs to, progress summaries and
- * the audit log.
+ * the audit log. Step 3 adds the Guild's own trainer sign-in: password
+ * hashes, sign-in sessions and failed-attempt records for rate limiting.
+ * Step 4 lets a trainer sign in with a password alone: each password has a
+ * unique lookup hash that finds its account.
  */
 export const STEPS = [
   [
@@ -47,5 +50,20 @@ export const STEPS = [
       "CREATE TABLE IF NOT EXISTS resident_summary ( resident_id INTEGER PRIMARY KEY REFERENCES residents(id) ON DELETE CASCADE, data TEXT NOT NULL, overall REAL, status TEXT, updated_at INTEGER NOT NULL )",
       "CREATE TABLE IF NOT EXISTS audit ( id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, role TEXT, action TEXT NOT NULL, target TEXT, detail TEXT, at INTEGER NOT NULL )",
       "CREATE INDEX IF NOT EXISTS ix_audit_at ON audit(at DESC)"
+  ],
+  [
+      "ALTER TABLE trainers ADD COLUMN pw_hash TEXT",
+      "ALTER TABLE trainers ADD COLUMN pw_salt TEXT",
+      "ALTER TABLE trainers ADD COLUMN pw_set_at INTEGER",
+      "ALTER TABLE trainers ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0",
+      "CREATE TABLE IF NOT EXISTS sessions ( token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_used INTEGER, ua TEXT )",
+      "CREATE INDEX IF NOT EXISTS ix_sess_email ON sessions(email)",
+      "CREATE TABLE IF NOT EXISTS login_fail ( id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, ip TEXT, at INTEGER NOT NULL )",
+      "CREATE INDEX IF NOT EXISTS ix_lf_email ON login_fail(email, at)",
+      "CREATE INDEX IF NOT EXISTS ix_lf_ip ON login_fail(ip, at)"
+  ],
+  [
+      "ALTER TABLE trainers ADD COLUMN pw_lookup TEXT",
+      "CREATE UNIQUE INDEX IF NOT EXISTS ux_tr_lookup ON trainers(pw_lookup) WHERE pw_lookup IS NOT NULL"
   ]
 ];

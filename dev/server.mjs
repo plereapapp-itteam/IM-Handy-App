@@ -55,7 +55,7 @@ const env = { DB, ASSETS, DEV_TRAINER: '1', ADMIN_EMAILS: process.env.ADMIN_EMAI
 createServer(async (rq, rs) => {
   const chunks = []; for await (const c of rq) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
-  const req = new Request('http://localhost' + rq.url, {
+  const req = new Request('http://' + (rq.headers.host || 'localhost') + rq.url, {
     method: rq.method, headers: rq.headers, body,
     duplex: body ? 'half' : undefined,
   });

@@ -20,19 +20,19 @@ binding = "DB"
 database_name = "im-data-base"
 database_id = "1e6bd00c-3762-4a11-ab3c-6411ef533cd3"
 
-# Cloudflare Access (Zero Trust) for the Trainer's Guild.
-# ACCESS_TEAM_DOMAIN: Zero Trust -> Settings -> Custom Pages -> Team domain
-#                     e.g. "plereap.cloudflareaccess.com"
-# ACCESS_AUD:         Zero Trust -> Access -> Applications -> (your app)
-#                     -> Overview -> Application Audience (AUD) Tag
 [vars]
+# Trainers sign in on the Guild itself with email + password (no Cloudflare
+# login needed). The two Access settings below are OPTIONAL and unused unless
+# you ever put Cloudflare Access in front of the Guild; leave them as they are.
 ACCESS_TEAM_DOMAIN = "PASTE_TEAM_DOMAIN.cloudflareaccess.com"
 ACCESS_AUD = "PASTE_AUD_TAG"
-# Administrators: comma-separated emails (the ones they sign in to Access with).
-# Leave empty and the FIRST trainer to open the Guild becomes administrator.
+# Optional: extra administrator emails, comma-separated. Normally leave empty:
+# the administrator is created on the Guild's first-time setup screen.
 ADMIN_EMAILS = ""
 
-# The Guild password is NOT stored here. Add it in Cloudflare as a Secret:
+# REQUIRED: the Guild password, as a Secret (never in this file). It is asked
+# once on the first-time setup screen, and it lets the Guild open by itself
+# after a trainer signs in. Add it in Cloudflare:
 # im-handy-app -> Settings -> Variables and Secrets -> Add -> Type: Secret
 # Name: GUILD_PASSWORD
 
