@@ -72,6 +72,12 @@ Check: open `https://im-handy-app.<your-subdomain>.workers.dev/api/health`
 5. On GitHub, edit `wrangler.toml` `[vars]` → `ACCESS_TEAM_DOMAIN` and
    `ACCESS_AUD` → **Commit directly to the main branch**. It redeploys.
 
+6. Add the Guild password as a secret: **im-handy-app → Settings →
+   Variables and Secrets → Add → Type: Secret**, name `GUILD_PASSWORD`,
+   value = the Guild password. Trainers signed in through Access are then
+   let in without typing it; the file still asks for it if opened anywhere
+   else.
+
 Until step 5 is done, `/guild/` refuses everyone. That is on purpose.
 
 ### 6. Use it

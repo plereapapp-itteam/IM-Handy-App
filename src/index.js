@@ -301,6 +301,15 @@ async function trainerApi(req, env, path, url) {
   const who = await trainerOf(req, env);
   if (!who) return bad('This is for trainers. Sign in through Access.', 401);
 
+  /* --- Guild unlock ------------------------------------------------- */
+  /* The Guild file stays encrypted; its password lives in the Worker
+     secret GUILD_PASSWORD and is handed only to a trainer Access has
+     verified, so trainers never have to type it. */
+  if (path === '/api/t/guild-pass' && req.method === 'GET') {
+    if (!env.GUILD_PASSWORD) return bad('GUILD_PASSWORD secret is not set.', 404);
+    return json({ password: env.GUILD_PASSWORD });
+  }
+
   /* --- roster ------------------------------------------------------ */
   if (path === '/api/t/residents' && req.method === 'GET') {
     const rs = await env.DB.prepare(

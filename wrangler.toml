@@ -29,6 +29,10 @@ database_id = "PASTE_YOUR_NEW_D1_DATABASE_ID_HERE"
 ACCESS_TEAM_DOMAIN = "PASTE_TEAM_DOMAIN.cloudflareaccess.com"
 ACCESS_AUD = "PASTE_AUD_TAG"
 
+# The Guild password is NOT stored here. Add it in Cloudflare as a Secret:
+# im-handy-app -> Settings -> Variables and Secrets -> Add -> Type: Secret
+# Name: GUILD_PASSWORD
+
 # Optional: serve from your own domain instead of / as well as workers.dev.
 # Uncomment and change the hostname (the domain must already be on Cloudflare).
 # routes = [
