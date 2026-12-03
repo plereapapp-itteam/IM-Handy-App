@@ -104,6 +104,13 @@
     '@keyframes dbsk{0%{background-position:200% 0}100%{background-position:-200% 0}}' +
     '#pl-dash .db-new{margin:6px 0 12px;padding:14px;border:1px dashed var(--gold-dim);border-radius:12px;text-align:center}' +
     '#pl-dash .db-new b{display:block;margin:4px 0;font:800 1.7rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:var(--gold)}' +
+    '#pl-dash textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}' +
+    '#pl-dash textarea:focus{outline:2px solid var(--gold);outline-offset:1px}' +
+    '#pl-dash .db-file{color:var(--gold);text-decoration:underline;cursor:pointer;font-weight:700}' +
+    '#pl-dash .db-bad{color:#F28B82;font-size:.78rem}' +
+    '#pl-dash .db-ok{color:#4FBF9F;font-size:.78rem}' +
+    '#pl-dash .db-prog{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:10px 0}' +
+    '#pl-dash .db-prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}' +
     '.db-toast{position:fixed;right:16px;bottom:16px;z-index:100000;padding:10px 14px;border-radius:10px;background:#173A31;border:1px solid #2F7D66;color:#CFEFE4;font-size:.84rem;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}' +
     '.db-toast.on{opacity:1;transform:none}.db-toast.bad{background:#3A1A18;border-color:#7A2E2A;color:#F6C6C1}' +
     /* the resident drawer */
@@ -154,7 +161,16 @@
       '<label style="flex:1 1 90px">Year level<select id="dbaYear"><option value="">—</option><option>Clerk</option><option>Intern</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option><option>Fellow</option></select></label>' +
       '<label style="flex:1 1 110px">Cohort<input id="dbaCohort" placeholder="2026-27"></label>' +
       '<button class="db-btn" type="submit" id="dbaGo">Make access code</button></form>' +
-      '<div id="dbAddNew"></div></section>' +
+      '<div id="dbAddNew"></div>' +
+      '<button class="db-btn ghost" type="button" id="dbBulkT">＋ Add many at once</button>' +
+      '<div id="dbBulk" style="display:none;margin-top:12px">' +
+      '<p class="db-lead">Paste one resident per line, straight from Excel or Google Sheets (columns <b>Name, Email, Year</b>), or type <i>Name, email, year</i>. ' +
+      'Email and year are optional. A first row of column titles is fine. Or <label class="db-file">upload a CSV file<input type="file" id="dbBulkF" accept=".csv,.txt,text/csv" hidden></label>.</p>' +
+      '<textarea id="dbBulkX" rows="8" spellcheck="false" placeholder="Juan M. Dela Cruz, juan@example.com, R1&#10;Maria Clara Santos, , R2&#10;Jose Rizal Mercado"></textarea>' +
+      '<div class="db-row"><label style="flex:1 1 160px">Cohort for everyone <span style="font-weight:400">(optional)</span><input id="dbBulkC" placeholder="2026-27"></label>' +
+      '<span class="db-lead" id="dbBulkN" style="flex:2 1 200px;margin:0 0 9px">No residents yet.</span>' +
+      '<button class="db-btn" type="button" id="dbBulkGo" disabled>Make access codes</button></div>' +
+      '<div class="db-wrap" id="dbBulkP"></div><div id="dbBulkOut"></div></div></section>' +
 
       '<section class="card"><h3>Group access codes</h3>' +
       '<p class="db-lead">One code for a whole batch. A resident who types it is asked their name and email once, then gets their own access code. Everyone who joins is assigned to the trainer who made the group code.</p>' +
@@ -208,6 +224,7 @@
     $('dbRefresh').onclick = function () { load(true) };
     $('dbCodeF').addEventListener('submit', makeCode);
     $('dbAddF').addEventListener('submit', addResident);
+    wireBulk();
     $('dbTrF').addEventListener('submit', addTrainer);
     $('dbPwF').addEventListener('submit', changePw);
     $('dbNmF').addEventListener('submit', function (e) {
@@ -379,6 +396,170 @@
     }).catch(function (err) { toast(err.message, true) }).then(function () { b.disabled = false; b.textContent = 'Make access code' });
   }
 
+  /* ------------------------------------------------- many residents at once */
+  var YEAR_RE = /^(clerk|intern|r ?[1-5]|pgy ?-?\d|fellow|resident|other|1st|2nd|3rd|4th)( year)?$/i;
+  function splitLine(line, sep) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++ } else q = false } else cur += c }
+      else if (c === '"') q = true;
+      else if (c === sep) { out.push(cur); cur = '' }
+      else cur += c;
+    }
+    out.push(cur);
+    return out.map(function (x) { return x.trim() });
+  }
+  /* reads what a person is likely to paste: Excel/Sheets rows (tabs), CSV,
+     or "Name, email, year" typed by hand; a title row maps the columns */
+  function parseList(text) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n').filter(function (l) { return l.trim() });
+    if (!lines.length) return [];
+    var sep = lines.some(function (l) { return l.indexOf('\t') >= 0 }) ? '\t' : (lines.some(function (l) { return l.indexOf(';') >= 0 && l.indexOf(',') < 0 }) ? ';' : ',');
+    var head = splitLine(lines[0], sep).map(function (x) { return x.toLowerCase() });
+    var map = null;
+    if (head.some(function (x) { return /name/.test(x) }) && !head.some(function (x) { return /@/.test(x) })) {
+      map = {};
+      head.forEach(function (x, i) {
+        if (/first/.test(x)) map.first = i;
+        else if (/last|surname|family/.test(x)) map.last = i;
+        else if (/middle/.test(x)) map.mid = i;
+        else if (/name/.test(x) && map.name == null) map.name = i;
+        else if (/mail/.test(x)) map.email = i;
+        else if (/year|level/.test(x)) map.year = i;
+        else if (/cohort|batch|group|section/.test(x)) map.cohort = i;
+      });
+      lines = lines.slice(1);
+    }
+    return lines.map(function (l) {
+      var f = splitLine(l, sep), r = {};
+      if (map) {
+        r.name = map.name != null ? f[map.name] : [f[map.first], f[map.mid], f[map.last]].filter(Boolean).join(' ');
+        r.email = map.email != null ? f[map.email] : '';
+        r.year = map.year != null ? f[map.year] : '';
+        r.cohort = map.cohort != null ? f[map.cohort] : '';
+      } else {
+        var rest = [];
+        f.forEach(function (x) {
+          if (!x) return;
+          if (!r.email && /@/.test(x)) r.email = x;
+          else if (!r.year && YEAR_RE.test(x)) r.year = x.toUpperCase().replace(/\s+/g, '').replace(/^CLERK$/, 'Clerk').replace(/^INTERN$/, 'Intern').replace(/^FELLOW$/, 'Fellow');
+          else rest.push(x);
+        });
+        r.name = rest.shift() || '';
+      }
+      r.name = String(r.name || '').replace(/\s+/g, ' ').trim();
+      r.email = String(r.email || '').trim();
+      r.year = String(r.year || '').trim();
+      r.cohort = String(r.cohort || '').trim();
+      return r;
+    }).filter(function (r) { return r.name || r.email });
+  }
+  var BULK = { rows: [], results: null };
+  function wireBulk() {
+    $('dbBulkT').onclick = function () {
+      var open = $('dbBulk').style.display === 'none';
+      $('dbBulk').style.display = open ? '' : 'none';
+      this.textContent = open ? '− Hide the list' : '＋ Add many at once';
+      if (open) $('dbBulkX').focus();
+    };
+    $('dbBulkX').addEventListener('input', previewBulk);
+    $('dbBulkF').addEventListener('change', function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { $('dbBulkX').value = String(rd.result || ''); previewBulk(); };
+      rd.readAsText(f);
+      this.value = '';
+    });
+    $('dbBulkGo').onclick = runBulk;
+  }
+  function previewBulk() {
+    var L = BULK.rows = parseList($('dbBulkX').value);
+    var bad = L.filter(function (r) { return !r.name || r.name.length < 2 || (r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email)) }).length;
+    $('dbBulkN').innerHTML = L.length ? '<b>' + L.length + '</b> resident' + (L.length === 1 ? '' : 's') + ' found' + (bad ? ' · <span class="db-bad">' + bad + ' need fixing</span>' : '') : 'No residents yet.';
+    $('dbBulkGo').disabled = !L.length;
+    $('dbBulkGo').textContent = L.length ? 'Make ' + L.length + ' access code' + (L.length === 1 ? '' : 's') : 'Make access codes';
+    if (!L.length) { $('dbBulkP').innerHTML = ''; return }
+    $('dbBulkP').innerHTML = '<div class="db-lead" style="margin:4px 0">How the list was read' + (L.length > 8 ? ' (first 8)' : '') + ':</div>' +
+      '<table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Year</th><th class="hide-sm">Cohort</th></tr></thead><tbody>' +
+      L.slice(0, 8).map(function (r, i) {
+        var nameBad = !r.name || r.name.length < 2, emBad = r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email);
+        return '<tr><td>' + (i + 1) + '</td><td>' + (nameBad ? '<span class="db-bad">name missing</span>' : h(r.name)) + '</td><td>' +
+          (emBad ? '<span class="db-bad">' + h(r.email) + ' ✗</span>' : h(r.email || '—')) + '</td><td>' + h(r.year || '—') + '</td><td class="hide-sm">' + h(r.cohort || $('dbBulkC').value || '—') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function runBulk() {
+    var L = BULK.rows.slice(); if (!L.length) return;
+    if (!confirm('Make access codes for ' + L.length + ' resident' + (L.length === 1 ? '' : 's') + '?\n\nEach one is assigned to you.')) return;
+    var b = $('dbBulkGo'), cohort = $('dbBulkC').value.trim(), all = [], done = 0;
+    b.disabled = true;
+    $('dbBulkOut').innerHTML = '<div class="db-prog"><i id="dbBulkBar"></i></div><div class="db-lead" id="dbBulkS">Starting…</div>';
+    var chunks = []; for (var i = 0; i < L.length; i += 50) chunks.push(L.slice(i, i + 50));
+    var step = function (k) {
+      if (k >= chunks.length) return Promise.resolve();
+      $('dbBulkS').textContent = 'Adding ' + Math.min(done + chunks[k].length, L.length) + ' of ' + L.length + '…';
+      return api('/api/t/residents/bulk', { method: 'POST', body: { rows: chunks[k], cohort: cohort } }).then(function (j) {
+        all = all.concat(j.rows); done += chunks[k].length;
+        $('dbBulkBar').style.width = Math.round(done * 100 / L.length) + '%';
+        return step(k + 1);
+      });
+    };
+    step(0).then(function () { showBulk(all) }, function (e) {
+      showBulk(all);
+      toast('Stopped after ' + done + ' of ' + L.length + ': ' + e.message, true);
+    }).then(function () { b.disabled = false; load() });
+  }
+  function showBulk(rows) {
+    BULK.results = rows;
+    var ok = rows.filter(function (r) { return r.code }), bad = rows.filter(function (r) { return !r.code });
+    $('dbBulkOut').innerHTML =
+      '<div class="db-new" style="text-align:left"><b style="font:800 1.1rem system-ui;letter-spacing:0;color:var(--gold)">' + ok.length + ' access code' + (ok.length === 1 ? '' : 's') + ' made</b>' +
+      (bad.length ? '<div class="db-bad" style="margin-top:4px">' + bad.length + ' not added. See the reasons below; fix those lines and add them again.</div>' : '') +
+      '<div class="db-row" style="margin-bottom:0">' +
+      '<button class="db-btn ghost sm" id="dbBulkCopy">Copy list</button>' +
+      '<button class="db-btn ghost sm" id="dbBulkCsv">Download CSV</button>' +
+      '<button class="db-btn ghost sm" id="dbBulkPrint">Print slips</button></div></div>' +
+      '<table><thead><tr><th>Name</th><th class="hide-sm">Email</th><th class="hide-sm">Year</th><th>Access code</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + h(r.name || '—') + '</td><td class="hide-sm">' + h(r.email || '—') + '</td><td class="hide-sm">' + h(r.year || '—') + '</td><td>' +
+          (r.code ? '<span class="code">' + h(r.code) + '</span>' : '<span class="db-bad">' + h(r.error) + '</span>') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    $('dbBulkCopy').onclick = function () {
+      copy(ok.map(function (r) { return r.name + '\t' + r.code }).join('\n'));
+    };
+    $('dbBulkCsv').onclick = function () {
+      var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v };
+      var csv = 'Name,Email,Year,Cohort,Access code\n' + ok.map(function (r) { return [r.name, r.email, r.year, r.cohort, r.code].map(q).join(',') }).join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+      a.download = 'IM Handy access codes ' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove() }, 500);
+    };
+    $('dbBulkPrint').onclick = function () { printSlips(ok) };
+    $('dbBulkX').value = ''; previewBulk();
+  }
+  /* one slip per resident, cut-out size, for handing out in class */
+  function printSlips(rows) {
+    var url = location.origin + '/';
+    var w = window.open('', '_blank');
+    if (!w) { toast('Allow pop-ups to print the slips.', true); return }
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>I.M. Handy access codes</title><style>' +
+      'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:12mm;color:#111}' +
+      '.g{display:grid;grid-template-columns:1fr 1fr;gap:6mm}' +
+      '.s{border:1px dashed #888;border-radius:3mm;padding:5mm 6mm;break-inside:avoid}' +
+      '.k{font-size:8pt;letter-spacing:.14em;text-transform:uppercase;color:#8a6a1e}' +
+      '.n{font-size:12pt;font-weight:700;margin:2mm 0}' +
+      '.c{font:800 20pt ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;margin:2mm 0}' +
+      '.i{font-size:8.5pt;color:#444;line-height:1.45}' +
+      '@media print{body{margin:8mm}}</style></head><body><div class="g">' +
+      rows.map(function (r) {
+        return '<div class="s"><div class="k">PLE REAP Medicine · I.M. Handy</div><div class="n">' + h(r.name) + '</div>' +
+          '<div class="c">' + h(r.code) + '</div><div class="i">Open <b>' + h(url) + '</b> and type this access code. ' +
+          'Keep it private: it is your sign-in.</div></div>';
+      }).join('') + '</div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    w.document.close();
+  }
+
   function filtered() {
     return D.residents.filter(function (r) {
       if (F.status === 'active' && !r.active) return false;
@@ -487,7 +668,7 @@
     'resident.reactivate': 'restored resident', 'resident.reassign': 'moved resident', 'resident.profile_update': 'updated own profile',
     'trainer.add': 'added trainer', 'trainer.update': 'changed trainer', 'trainer.first_sign_in': 'first sign-in',
     'trainer.setup_admin': 'set up the Guild as administrator', 'trainer.sign_in': 'signed in', 'trainer.password_change': 'changed own password',
-    'trainer.password_reset': 'reset the password of'
+    'trainer.password_reset': 'reset the password of', 'resident.bulk_add': 'added residents in bulk'
   };
   function drawAudit(id) {
     var L = D.audit || [];
@@ -496,7 +677,7 @@
     $(id).innerHTML = '<table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>' +
       L.slice(0, 80).map(function (a) {
         var tgt = /^resident\./.test(a.action) && names[a.target] ? names[a.target] : a.target;
-        var det = ''; try { var d = JSON.parse(a.detail || 'null'); if (d && d.to) det = ' → ' + d.to; if (d && d.accessCode) det = ' with ' + d.accessCode } catch (e) {}
+        var det = ''; try { var d = JSON.parse(a.detail || 'null'); if (d && d.to) det = ' → ' + d.to; if (d && d.accessCode) det = ' with ' + d.accessCode; if (d && d.count) det = ' (' + d.count + ')' } catch (e) {}
         return '<tr><td style="white-space:nowrap">' + ago(a.at) + '<span class="sub">' + new Date(a.at).toLocaleString() + '</span></td>' +
           '<td>' + h(String(a.actor).replace(/^resident:/, '')) + '<span class="sub">' + h(a.role || '') + '</span></td>' +
           '<td>' + h(ACT[a.action] || a.action) + ' <b>' + h(tgt || '') + '</b>' + h(det) + '</td></tr>';

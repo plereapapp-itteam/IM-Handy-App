@@ -89,6 +89,10 @@ no longer needed (it is kept only for reference).
 - **Access codes.** Guild → 🎓 Dashboard → *Enrollment access codes* →
   Generate code (optional label, cohort, year, max uses, expiry). Deactivate
   or reactivate any time.
+- **Many residents at once.** Dashboard → Add a resident → **Add many at
+  once**: paste a list from Excel/Google Sheets (Name, Email, Year) or upload
+  a CSV. Each resident gets their own access code; copy the list, download it
+  as CSV, or print cut-out slips to hand out.
 - **Residents enroll.** I.M. Handy → *Enroll as Resident* → access code, full
   name, email, year level, institution, mobile. They get a personal resident
   code for signing in on other devices, and are assigned to the code's

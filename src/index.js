@@ -62,9 +62,15 @@ async function ensureSchema(env) {
   if (at < STEPS.length) {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)').run();
     for (let i = at; i < STEPS.length; i++) {
-      for (const sql of STEPS[i]) {
-        try { await env.DB.prepare(sql).run(); }
-        catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      /* one round trip per step keeps a fresh install inside D1's
+         per-request query limit; if a column already exists (two Workers
+         upgrading at once) redo the step one statement at a time */
+      try { await env.DB.batch(STEPS[i].map((sql) => env.DB.prepare(sql))); }
+      catch (e) {
+        for (const sql of STEPS[i]) {
+          try { await env.DB.prepare(sql).run(); }
+          catch (e2) { if (!/duplicate column/i.test(String(e2 && e2.message))) throw e2; }
+        }
       }
       await env.DB.prepare(
         "INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v"
@@ -806,6 +812,67 @@ async function trainerApi(req, env, path, url) {
          FROM residents r WHERE ${scope.sql} ORDER BY r.active DESC, r.name`
     ).bind(...scope.args).all();
     return json({ residents: rs.results || [] });
+  }
+  /* many residents at once: the browser sends the list in chunks of up to
+     50, so each request stays within D1's per-request query limits */
+  if (path === '/api/t/residents/bulk' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 50) : [];
+    if (!rows.length) return bad('No residents in the list.');
+    const cohortAll = str(b.cohort, 40) || null;
+    const out = rows.map((x, i) => ({
+      i, name: str(x && x.name, 120), email: str(x && x.email, 160).toLowerCase() || null,
+      year: str(x && x.year, 20) || null, cohort: str(x && x.cohort, 40) || cohortAll,
+    }));
+    out.forEach((x) => {
+      if (x.name.length < 2) x.error = 'Name missing';
+      else if (x.email && !EMAIL_RE.test(x.email)) x.error = 'Email does not look right';
+    });
+    /* duplicates: inside this list, and already in the database */
+    const seen = {};
+    out.forEach((x) => { if (!x.error && x.email) { if (seen[x.email]) x.error = 'Same email twice in the list'; seen[x.email] = 1 } });
+    const emails = out.filter((x) => !x.error && x.email).map((x) => x.email);
+    if (emails.length) {
+      const ex = await env.DB.prepare(`SELECT email FROM residents WHERE email IN (${emails.map(() => '?').join(',')})`).bind(...emails).all();
+      const taken = {}; (ex.results || []).forEach((r) => (taken[r.email] = 1));
+      out.forEach((x) => { if (!x.error && x.email && taken[x.email]) x.error = 'Email already enrolled' });
+    }
+    const good = out.filter((x) => !x.error);
+    const t = now();
+    for (let attempt = 0; attempt < 3 && good.some((x) => !x.code); attempt++) {
+      const todo = good.filter((x) => !x.code);
+      todo.forEach((x) => (x.try = makeCode()));
+      /* 9 values a row: 10 rows a statement keeps under D1's 100-parameter limit */
+      const stmts = [];
+      for (let k = 0; k < todo.length; k += 10) {
+        const part = todo.slice(k, k + 10);
+        stmts.push(env.DB.prepare(
+          `INSERT INTO residents (code, name, email, year, cohort, trainer, created_by, created_at, enrolled_at) VALUES ` +
+          part.map(() => '(?,?,?,?,?,?,?,?,?)').join(',')
+        ).bind(...part.flatMap((x) => [x.try, x.name, x.email, x.year, x.cohort, me, me, t, t])));
+      }
+      try {
+        await env.DB.batch(stmts);
+        todo.forEach((x) => (x.code = x.try));
+      } catch (e) {
+        if (!/UNIQUE/i.test(String(e && e.message))) throw e;
+        /* a code collided (vanishingly rare) or an email was taken a moment
+           ago: the whole batch rolled back, so draw new codes and try again */
+        const again = todo.filter((x) => x.email).map((x) => x.email);
+        if (again.length) {
+          const ex = await env.DB.prepare(`SELECT email FROM residents WHERE email IN (${again.map(() => '?').join(',')})`).bind(...again).all();
+          const taken = {}; (ex.results || []).forEach((r) => (taken[r.email] = 1));
+          todo.forEach((x) => { if (x.email && taken[x.email]) { x.error = 'Email already enrolled'; x.code = null } });
+          for (let j = good.length - 1; j >= 0; j--) if (good[j].error) good.splice(j, 1);
+        }
+      }
+    }
+    const made = good.filter((x) => x.code).length;
+    if (made) await audit(env, me, who.role, 'resident.bulk_add', null, { count: made, cohort: cohortAll });
+    return json({
+      added: made,
+      rows: out.map((x) => ({ i: x.i, name: x.name, email: x.email, year: x.year, cohort: x.cohort, code: x.code || null, error: x.error || (x.code ? null : 'Could not add') })),
+    });
   }
   /* a trainer can still issue a personal code directly, without enrollment */
   if (path === '/api/t/resident' && req.method === 'POST') {

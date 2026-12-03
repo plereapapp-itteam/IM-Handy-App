@@ -13,23 +13,33 @@ db.exec('PRAGMA foreign_keys = ON;');
 /* D1 returns {results,success,meta} from all(), a row or null from first(),
    and takes bound params positionally. node:sqlite is close enough that the
    shim is this short. */
+/* counts database round trips per request (a batch is one), so tests can
+   check requests stay within D1's per-request query limit */
+let Q = 0;
 const wrap = (sql) => ({
   bind(...a) {
     const p = a.map((x) => (x === undefined ? null : x));
     return {
-      all() { return { results: db.prepare(sql).all(...p), success: true, meta: {} } },
-      first() { const r = db.prepare(sql).get(...p); return r === undefined ? null : r },
-      run() { const r = db.prepare(sql).run(...p); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } } },
+      all() { Q++; return { results: db.prepare(sql).all(...p), success: true, meta: {} } },
+      first() { Q++; const r = db.prepare(sql).get(...p); return r === undefined ? null : r },
+      run() { Q++; const r = db.prepare(sql).run(...p); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } } },
       __sql: sql, __p: p,
     };
   },
-  all() { return { results: db.prepare(sql).all(), success: true, meta: {} } },
-  first() { const r = db.prepare(sql).get(); return r === undefined ? null : r },
-  run() { const r = db.prepare(sql).run(); return { success: true, meta: { changes: r.changes } } },
+  all() { Q++; return { results: db.prepare(sql).all(), success: true, meta: {} } },
+  first() { Q++; const r = db.prepare(sql).get(); return r === undefined ? null : r },
+  run() { Q++; const r = db.prepare(sql).run(); return { success: true, meta: { changes: r.changes } } },
 });
 const DB = {
   prepare: wrap,
-  async batch(stmts) { return stmts.map((s) => (s.__sql && /^\s*(insert|update|delete)/i.test(s.__sql) ? s.run() : s.all())) },
+  /* like D1, a batch is one round trip and all-or-nothing */
+  async batch(stmts) {
+    const q = Q; db.exec('BEGIN');
+    try {
+      const out = stmts.map((s) => (s.__sql && /^\s*(insert|update|delete|create|alter)/i.test(s.__sql) ? s.run() : s.all()));
+      db.exec('COMMIT'); Q = q + 1; return out;
+    } catch (e) { db.exec('ROLLBACK'); Q = q + 1; throw e }
+  },
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -60,8 +70,9 @@ createServer(async (rq, rs) => {
     duplex: body ? 'half' : undefined,
   });
   let res;
+  Q = 0;
   try { res = await worker.fetch(req, env, {}) }
   catch (e) { console.error(e); res = new Response('harness error: ' + e.message, { status: 500 }) }
-  rs.writeHead(res.status, Object.fromEntries(res.headers));
+  rs.writeHead(res.status, { ...Object.fromEntries(res.headers), 'x-dev-queries': String(Q) });
   rs.end(Buffer.from(await res.arrayBuffer()));
 }).listen(8790, () => console.log('harness on http://localhost:8790'));
