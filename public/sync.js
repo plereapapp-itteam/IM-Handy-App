@@ -318,74 +318,71 @@
   }
 
   /* --------------------------------------------------------- the gate */
-  function askForCode(tab) {
+  /* One box: the access code. A code made for one resident signs them in.
+     A trainer's group code is the only case that asks anything more, because
+     the server must know who is joining before it can make their record. */
+  function askForCode() {
     var ov = overlay(
       '<div class="pe-card"><div class="pe-k">PLE REAP Medicine · I.M. Handy</div>' +
-      '<h2>Welcome, Doctor</h2>' +
-      '<p>I.M. Handy is for enrolled residents. New here? Enroll with the access code your trainer gave you.</p>' +
-      '<div class="pe-tabs"><button type="button" data-t="enroll">Enroll as Resident</button>' +
-      '<button type="button" data-t="signin">I have my resident code</button></div>' +
-
-      '<form class="pe-f" id="peEn" autocomplete="on" novalidate>' +
-      '<label>Access code<input id="peAc" class="code" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>' +
-      '<label>Full name<input id="peNm" autocomplete="name" placeholder="Juan M. Dela Cruz" required></label>' +
-      '<label>Email<input id="peEm" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></label>' +
-      '<div class="pe-row"><label>Year level<select id="peYr">' + yearOpts('') + '</select></label>' +
-      '<label>Mobile <span>(optional)</span><input id="peMo" type="tel" autocomplete="tel" inputmode="tel" placeholder="09xx xxx xxxx"></label></div>' +
-      '<label>Institution / hospital<input id="peIn" autocomplete="organization" placeholder="e.g. Tarlac Provincial Hospital"></label>' +
-      '<button type="submit" class="pe-btn" id="peEnB">Enroll</button>' +
-      '<div class="pe-m" id="peEnM"></div></form>' +
-
       '<form class="pe-f" id="peSi" autocomplete="off" novalidate>' +
-      '<label>Your personal resident code<input id="peC" class="code" placeholder="XXXX-XXXX" spellcheck="false" autocapitalize="characters"></label>' +
-      '<button type="submit" class="pe-btn" id="peSiB">Continue</button>' +
+      '<h2>Enter your access code</h2>' +
+      '<p>Type the code your trainer gave you.</p>' +
+      '<input id="peC" class="code" placeholder="XXXX-XXXX" spellcheck="false" autocapitalize="characters" aria-label="Access code">' +
+      '<button type="submit" class="pe-btn" id="peSiB" style="margin-top:12px">Continue</button>' +
       '<div class="pe-m" id="peSiM"></div>' +
-      '<div class="pe-note">This is the code shown when you enrolled. Lost it? Your trainer can see it.</div></form>' +
+      '<div class="pe-note">No code yet? Ask your trainer for one.</div></form>' +
+
+      '<form class="pe-f" id="peEn" autocomplete="on" novalidate style="display:none">' +
+      '<h2>One more step</h2>' +
+      '<p id="peJoin">This code is for a group. Tell us who you are so your trainer sees your work.</p>' +
+      '<label>Full name<input id="peNm" autocomplete="name" placeholder="Juan M. Dela Cruz"></label>' +
+      '<label>Email<input id="peEm" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>' +
+      '<button type="submit" class="pe-btn" id="peEnB">Enroll</button>' +
+      '<button type="button" class="pe-btn ghost" id="peBack" style="margin-top:8px">Back</button>' +
+      '<div class="pe-m" id="peEnM"></div></form>' +
       '</div>', true);
 
-    function show(t) {
-      ov.querySelectorAll('.pe-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t) });
-      ov.querySelector('#peEn').style.display = t === 'enroll' ? '' : 'none';
-      ov.querySelector('#peSi').style.display = t === 'signin' ? '' : 'none';
-      setTimeout(function () { var f = ov.querySelector(t === 'enroll' ? '#peAc' : '#peC'); if (f) f.focus() }, 30);
-    }
-    ov.querySelectorAll('.pe-tabs button').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-t')) } });
-    show(tab || 'enroll');
-
+    var group = '';
     function msg(id, t, cls) { var m = ov.querySelector(id); m.className = 'pe-m' + (cls ? ' ' + cls : ''); m.textContent = t }
     function busy(id, on, label) { var b = ov.querySelector(id); b.disabled = on; b.textContent = label }
+    function step(n) {
+      ov.querySelector('#peSi').style.display = n === 1 ? '' : 'none';
+      ov.querySelector('#peEn').style.display = n === 2 ? '' : 'none';
+      setTimeout(function () { var f = ov.querySelector(n === 1 ? '#peC' : '#peNm'); if (f) f.focus() }, 30);
+    }
+    step(1);
+    function offline(err) { return err.status ? err.message : 'Could not reach the server. Check your connection and try again.' }
 
-    ov.querySelector('#peEn').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = function (id) { return ov.querySelector(id).value.trim() };
-      var body = { accessCode: v('#peAc').toUpperCase(), name: v('#peNm'), email: v('#peEm'), year: v('#peYr'), mobile: v('#peMo'), institution: v('#peIn') };
-      if (!body.accessCode) return msg('#peEnM', 'Enter the access code from your trainer.');
-      if (body.name.length < 3) return msg('#peEnM', 'Enter your full name.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return msg('#peEnM', 'Enter a valid email address.');
-      busy('#peEnB', true, 'Enrolling…'); msg('#peEnM', 'Checking your access code…', 'work');
-      api('/api/enroll', { method: 'POST', body: body }).then(function (j) {
-        var r = j.resident;
-        lsSet(K_CODE, r.code); lsSet(K_WHO, JSON.stringify(r));
-        ov.close();
-        enrolled(r);
-      }).catch(function (err) {
-        busy('#peEnB', false, 'Enroll');
-        msg('#peEnM', err.status ? err.message : 'Could not reach the server. Check your connection and try again.');
-      });
-    });
     ov.querySelector('#peSi').addEventListener('submit', function (e) {
       e.preventDefault();
       var v = ov.querySelector('#peC').value.trim().toUpperCase();
-      if (!v) return msg('#peSiM', 'Enter your code.');
+      if (!v) return msg('#peSiM', 'Enter your access code.');
       busy('#peSiB', true, 'Checking…'); msg('#peSiM', '', 'work');
       api('/api/enrol', { method: 'POST', body: { code: v } }).then(function (j) {
-        lsSet(K_CODE, v); lsSet(K_WHO, JSON.stringify(j.resident));
-        me = j.resident; ov.close();
-        start();
-      }).catch(function (err) {
         busy('#peSiB', false, 'Continue');
-        msg('#peSiM', err.status ? err.message : 'Could not reach the server. Check your connection and try again.');
-      });
+        if (j.resident) {
+          lsSet(K_CODE, v); lsSet(K_WHO, JSON.stringify(j.resident));
+          me = j.resident; ov.close(); start();
+        } else if (j.needsDetails) {
+          group = v;
+          ov.querySelector('#peJoin').textContent = 'You are joining ' + (j.label ? j.label + ' with ' : '') + (j.trainer || 'your trainer') +
+            '. Tell us who you are so your trainer sees your work.';
+          msg('#peEnM', ''); step(2);
+        }
+      }).catch(function (err) { busy('#peSiB', false, 'Continue'); msg('#peSiM', offline(err)) });
+    });
+    ov.querySelector('#peBack').onclick = function () { step(1) };
+    ov.querySelector('#peEn').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = ov.querySelector('#peNm').value.trim(), email = ov.querySelector('#peEm').value.trim();
+      if (name.length < 3) return msg('#peEnM', 'Enter your full name.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg('#peEnM', 'Enter a valid email address.');
+      busy('#peEnB', true, 'Enrolling…'); msg('#peEnM', '', 'work');
+      api('/api/enroll', { method: 'POST', body: { accessCode: group, name: name, email: email } }).then(function (j) {
+        var r = j.resident;
+        lsSet(K_CODE, r.code); lsSet(K_WHO, JSON.stringify(r));
+        ov.close(); enrolled(r);
+      }).catch(function (err) { busy('#peEnB', false, 'Enroll'); msg('#peEnM', offline(err)) });
     });
   }
 
@@ -396,9 +393,9 @@
       '<h2>You’re enrolled, ' + h(r.name.split(' ')[0]) + '</h2>' +
       '<p>Your work in I.M. Handy now goes to your trainer' +
       (r.trainer_name || r.trainer ? ', <b style="color:#E8ECF4">' + h(r.trainer_name || r.trainer) + '</b>' : '') + '.</p>' +
-      '<div class="pe-big">Your personal resident code<b>' + h(r.code) + '</b>' +
-      '<small>Write it down or take a screenshot. You need it to sign in on another phone or computer. ' +
-      'You can see it again under “My record”.</small></div>' +
+      '<div class="pe-big">Your own access code<b>' + h(r.code) + '</b>' +
+      '<small>From now on, sign in with this code instead of the group code. Write it down or take a screenshot; ' +
+      'you can see it again under “My record”.</small></div>' +
       '<button class="pe-btn" id="peGo">Start using I.M. Handy</button></div>', true);
     ov.querySelector('#peGo').onclick = function () { ov.close(); me = r; start() };
   }
@@ -443,7 +440,7 @@
       '<p style="text-align:left;margin-bottom:6px">' + h(p.email || '') + (p.year ? ' · ' + h(p.year) : '') +
       (p.institution ? ' · ' + h(p.institution) : '') + '</p>' +
       '<p style="text-align:left">Trainer: <b style="color:#E8ECF4">' + h(p.trainer_name || p.trainer || '—') + '</b>' +
-      ' · Enrolled ' + ymd(p.enrolled_at || p.created_at) + ' · Resident code <b style="color:#F2C14E;letter-spacing:.1em">' + h(p.code) + '</b></p>' +
+      ' · Enrolled ' + ymd(p.enrolled_at || p.created_at) + ' · Access code <b style="color:#F2C14E;letter-spacing:.1em">' + h(p.code) + '</b></p>' +
       '<div class="pe-cards">' +
       '<div><b>' + (t.readPct || 0) + '%</b><span>chapters read</span></div>' +
       '<div><b>' + pctTxt(t.testAvg) + '</b><span>average test score</span></div>' +
@@ -499,7 +496,7 @@
     });
   }
   function signOut() {
-    if (!confirm('Sign out of I.M. Handy on this device?\n\nYour progress is saved to your record. You will need your resident code to sign in again.')) return;
+    if (!confirm('Sign out of I.M. Handy on this device?\n\nYour progress is saved to your record. You will need your access code to sign in again.')) return;
     flush(); sendSummary();
     lsSet(K_CODE, ''); lsSet(K_WHO, ''); lsSet(K_SINCE, '0');
     setTimeout(function () { location.reload() }, 400);
@@ -571,11 +568,11 @@
 
   function boot() {
     /* a code is required: no code, no app */
-    if (!code()) { askForCode('enroll'); return }
+    if (!code()) { askForCode(); return }
     api('/api/enrol', { method: 'POST', body: { code: code() } }).then(function (j) {
       me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); start();
     }).catch(function (e) {
-      if (e.status === 404) { lsSet(K_CODE, ''); askForCode('signin') }   /* removed, or roster changed */
+      if (e.status === 404 || e.status === 403) { lsSet(K_CODE, ''); askForCode() }   /* removed, or roster changed */
       else {
         /* offline: let them keep working; sync resumes when the server answers */
         try { me = JSON.parse(lsGet(K_WHO) || 'null') } catch (x) { me = null }

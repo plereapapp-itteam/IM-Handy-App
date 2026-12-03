@@ -291,12 +291,12 @@ async function residentApi(req, env, path, url) {
     const c = await env.DB.prepare('SELECT * FROM access_codes WHERE code = ?').bind(code).first();
     if (!c) {
       const personal = await env.DB.prepare('SELECT 1 AS x FROM residents WHERE code = ?').bind(code).first();
-      if (personal) return bad('That is a personal resident code, not an access code. Use "I have my resident code" instead.', 404);
+      if (personal) return bad('That code is already linked to a resident. Enter it on the first screen to sign in.', 409);
     }
     const why = await codeProblem(env, c);
     if (why) return bad(why, c ? 403 : 404);
     const dup = await env.DB.prepare('SELECT id FROM residents WHERE email = ?').bind(email).first();
-    if (dup) return bad('This email is already enrolled. Sign in with your personal resident code, or ask your trainer for it.', 409);
+    if (dup) return bad('This email is already enrolled. Sign in with your own access code (shown when you enrolled), or ask your trainer for it.', 409);
     const t = now();
     for (let i = 0; i < 5; i++) {
       const mine = makeCode();
@@ -329,9 +329,15 @@ async function residentApi(req, env, path, url) {
       'SELECT id, code, name, email, year, cohort, institution, trainer FROM residents WHERE code = ? AND active = 1'
     ).bind(code).first();
     if (!r) {
-      const ac = await env.DB.prepare('SELECT 1 AS x FROM access_codes WHERE code = ?').bind(code).first();
-      if (ac) return bad('That is an enrollment access code. Use "Enroll as Resident" to join with it.', 404);
-      return bad('That code does not match anyone. Check it with your trainer.', 404);
+      /* a group enrollment code: usable, but we need to know who is joining */
+      const ac = await env.DB.prepare('SELECT * FROM access_codes WHERE code = ?').bind(code).first();
+      if (ac) {
+        const why = await codeProblem(env, ac);
+        if (why) return bad(why, 403);
+        const tr = await env.DB.prepare('SELECT name FROM trainers WHERE email = ?').bind(ac.trainer).first();
+        return json({ needsDetails: true, label: ac.label || null, trainer: (tr && tr.name) || ac.trainer });
+      }
+      return bad('That access code is not valid. Check it with your trainer.', 404);
     }
     await env.DB.prepare('UPDATE residents SET last_seen = ? WHERE id = ?').bind(now(), r.id).run();
     return json({ resident: r });

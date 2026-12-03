@@ -139,8 +139,18 @@
       '<button class="db-btn ghost" id="dbRefresh" title="Reload from the server">↻ Refresh</button></div>' +
       '<div class="db-cards" id="dbCards"><div><div class="db-skel"></div></div><div><div class="db-skel"></div></div><div><div class="db-skel"></div></div><div><div class="db-skel"></div></div></div>' +
 
-      '<section class="card"><h3>Enrollment access codes</h3>' +
-      '<p class="db-lead">Residents type one of these into <b>Enroll as Resident</b> in I.M. Handy. Whoever enrolls with a code is assigned to the trainer who made it.</p>' +
+      '<section class="card"><h3>Add a resident</h3>' +
+      '<p class="db-lead">Makes one resident their own access code. They type only that code into I.M. Handy, nothing else.</p>' +
+      '<form class="db-row" id="dbAddF">' +
+      '<label style="flex:2 1 200px">Full name<input id="dbaName" placeholder="Juan M. Dela Cruz"></label>' +
+      '<label style="flex:2 1 200px">Email <span style="font-weight:400">(optional)</span><input id="dbaEmail" type="email" placeholder="resident@example.com"></label>' +
+      '<label style="flex:1 1 90px">Year level<select id="dbaYear"><option value="">—</option><option>Clerk</option><option>Intern</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option><option>Fellow</option></select></label>' +
+      '<label style="flex:1 1 110px">Cohort<input id="dbaCohort" placeholder="2026-27"></label>' +
+      '<button class="db-btn" type="submit" id="dbaGo">Make access code</button></form>' +
+      '<div id="dbAddNew"></div></section>' +
+
+      '<section class="card"><h3>Group access codes</h3>' +
+      '<p class="db-lead">One code for a whole batch. A resident who types it is asked their name and email once, then gets their own access code. Everyone who joins is assigned to the trainer who made the group code.</p>' +
       '<form class="db-row" id="dbCodeF">' +
       '<label style="flex:2 1 160px">Label<input id="dbcLabel" placeholder="e.g. IM Residents Batch 2026"></label>' +
       '<label style="flex:1 1 110px">Cohort<input id="dbcCohort" placeholder="2026-27"></label>' +
@@ -148,11 +158,11 @@
       '<label style="flex:1 1 90px">Max uses<input id="dbcMax" type="number" min="1" placeholder="No limit"></label>' +
       '<label style="flex:1 1 140px">Expires<input id="dbcExp" type="date"></label>' +
       '<label id="dbcOwnerL" style="flex:1 1 160px;display:none">For trainer<select id="dbcOwner"></select></label>' +
-      '<button class="db-btn" type="submit" id="dbcGo">Generate code</button></form>' +
+      '<button class="db-btn" type="submit" id="dbcGo">Make group code</button></form>' +
       '<div id="dbNewCode"></div><div class="db-wrap" id="dbCodes"></div></section>' +
 
       '<section class="card"><h3>Residents</h3>' +
-      '<p class="db-lead">Everyone enrolled with your codes (or issued a code directly). Click a resident for their full record.</p>' +
+      '<p class="db-lead">Everyone with one of your access codes. Click a resident for their full record.</p>' +
       '<div class="db-row">' +
       '<label style="flex:2 1 200px">Search<input id="dbQ" type="search" placeholder="Name or email"></label>' +
       '<label style="flex:1 1 130px">Enrollment<select id="dbSt"><option value="active">Active</option><option value="inactive">Removed</option><option value="">All</option></select></label>' +
@@ -182,6 +192,7 @@
 
     $('dbRefresh').onclick = function () { load(true) };
     $('dbCodeF').addEventListener('submit', makeCode);
+    $('dbAddF').addEventListener('submit', addResident);
     $('dbTrF').addEventListener('submit', addTrainer);
     $('dbQ').addEventListener('input', function () { F.q = this.value.trim().toLowerCase(); drawResidents() });
     $('dbSt').addEventListener('change', function () { F.status = this.value; drawResidents() });
@@ -270,7 +281,7 @@
       '<div><b>' + pct(avgRead) + '</b><span>average chapters read</span><small>' + mastered + ' at Mastered</small></div>' +
       '<div><b>' + pct(avgTest) + '</b><span>average MCQ test score</span><small>from ' + scores.length + ' resident' + (scores.length === 1 ? '' : 's') + '</small></div>' +
       '<div><b>' + done + '<span style="font-size:1rem;color:var(--ink-soft)"> / ' + pending + '</span></b><span>assessments done / pending</span><small>papers and OSCE stations</small></div>' +
-      '<div><b>' + codes + '</b><span>active access codes</span><small>' + (D.codes.length - codes) + ' inactive or expired</small></div>';
+      '<div><b>' + codes + '</b><span>active group codes</span><small>' + (D.codes.length - codes) + ' inactive or expired</small></div>';
   }
 
   function codeState(c) {
@@ -281,7 +292,7 @@
   }
   function drawCodes() {
     var admin = D.me.role === 'admin';
-    if (!D.codes.length) { $('dbCodes').innerHTML = '<div class="db-empty">No access codes yet. Generate one above and give it to your residents.</div>'; return }
+    if (!D.codes.length) { $('dbCodes').innerHTML = '<div class="db-empty">No group codes yet. Make one above to enroll a whole batch with a single code.</div>'; return }
     $('dbCodes').innerHTML = '<table><thead><tr><th>Code</th><th>Label</th>' + (admin ? '<th class="hide-sm">Trainer</th>' : '') +
       '<th>Enrolled</th><th class="hide-sm">Expires</th><th>Status</th><th></th></tr></thead><tbody>' +
       D.codes.map(function (c) {
@@ -317,15 +328,31 @@
                  maxUses: $('dbcMax').value ? +$('dbcMax').value : null,
                  expiresAt: exp ? new Date(exp + 'T23:59:59').getTime() : null };
     if (D.me && D.me.role === 'admin') body.trainer = $('dbcOwner').value;
-    b.disabled = true; b.textContent = 'Generating…';
+    b.disabled = true; b.textContent = 'Making…';
     api('/api/t/codes', { method: 'POST', body: body }).then(function (j) {
       $('dbNewCode').innerHTML = '<div class="db-new">New access code' + (j.code.label ? ' · ' + h(j.code.label) : '') +
         '<b>' + h(j.code.code) + '</b><button class="db-btn ghost sm" id="dbNewCopy">Copy</button>' +
-        '<div class="sub" style="margin-top:6px">Residents open I.M. Handy → Enroll as Resident → type this code.</div></div>';
+        '<div class="sub" style="margin-top:6px">Residents open I.M. Handy and type this code, then their name and email.</div></div>';
       $('dbNewCopy').onclick = function () { copy(j.code.code) };
       $('dbCodeF').reset();
       return load();
-    }).catch(function (err) { toast(err.message, true) }).then(function () { b.disabled = false; b.textContent = 'Generate code' });
+    }).catch(function (err) { toast(err.message, true) }).then(function () { b.disabled = false; b.textContent = 'Make group code' });
+  }
+
+  function addResident(e) {
+    e.preventDefault();
+    var name = $('dbaName').value.trim(), b = $('dbaGo');
+    if (name.length < 3) { toast('Enter the resident’s full name.', true); return }
+    b.disabled = true; b.textContent = 'Making…';
+    api('/api/t/resident', { method: 'POST', body: { name: name, email: $('dbaEmail').value.trim(),
+        year: $('dbaYear').value, cohort: $('dbaCohort').value.trim() } }).then(function (j) {
+      $('dbAddNew').innerHTML = '<div class="db-new">Access code for ' + h(j.resident.name) + '<b>' + h(j.resident.code) + '</b>' +
+        '<button class="db-btn ghost sm" id="dbAddCopy">Copy</button>' +
+        '<div class="sub" style="margin-top:6px">Give this to ' + h(j.resident.name.split(' ')[0]) + '. They open I.M. Handy and type it. That is all.</div></div>';
+      $('dbAddCopy').onclick = function () { copy(j.resident.code) };
+      $('dbAddF').reset();
+      return load();
+    }).catch(function (err) { toast(err.message, true) }).then(function () { b.disabled = false; b.textContent = 'Make access code' });
   }
 
   function filtered() {
@@ -342,7 +369,7 @@
     if (!D.loaded) { $('dbRes').innerHTML = '<div class="db-skel"></div><div class="db-skel"></div><div class="db-skel"></div>'; return }
     var admin = D.me.role === 'admin', L = filtered();
     if (!D.residents.length) {
-      $('dbRes').innerHTML = '<div class="db-empty">No residents yet. Generate an access code above and share it. Residents appear here the moment they enroll.</div>';
+      $('dbRes').innerHTML = '<div class="db-empty">No residents yet. Add a resident or make a group code above. Residents appear here the moment they sign in.</div>';
       return;
     }
     if (!L.length) { $('dbRes').innerHTML = '<div class="db-empty">No resident matches these filters.</div>'; return }
@@ -457,8 +484,8 @@
       '<div><span>Mobile</span>' + h(p.mobile || '—') + '</div>' +
       '<div><span>Cohort</span>' + h(p.cohort || '—') + '</div>' +
       '<div><span>Trainer</span>' + h(p.trainer_name || p.trainer || '—') + '</div>' +
-      '<div><span>Enrolled</span>' + ymd(p.enrolled_at || p.created_at) + (p.access_code ? ' with <span class="code">' + h(p.access_code) + '</span>' : ' (code issued directly)') + '</div>' +
-      '<div><span>Personal resident code</span><span class="code" style="font-size:1rem;letter-spacing:.12em;display:inline;text-transform:none;color:var(--gold)">' + h(p.code) + '</span></div>' +
+      '<div><span>Enrolled</span>' + ymd(p.enrolled_at || p.created_at) + (p.access_code ? ' with group code <span class="code">' + h(p.access_code) + '</span>' : ' (added by trainer)') + '</div>' +
+      '<div><span>Access code</span><span class="code" style="font-size:1rem;letter-spacing:.12em;display:inline;text-transform:none;color:var(--gold)">' + h(p.code) + '</span></div>' +
       '<div><span>Last active</span>' + ago(p.last_seen) + '</div>' +
       '<div><span>Progress last synced</span>' + (s.updatedAt ? ago(s.updatedAt) : 'not yet') + '</div>' +
       '</div>' +
