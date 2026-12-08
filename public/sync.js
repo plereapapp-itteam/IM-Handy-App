@@ -18,9 +18,6 @@
 
   function lsGet(k) { try { return localStorage.getItem(k) } catch (e) { return null } }
   function lsSet(k, v) { try { mine = true; RAW.call(localStorage, k, v) } finally { mine = false } }
-  /* Blanking the code means "they chose to work locally"; removing it
-     means "never asked". Only the second brings the gate back. */
-  function lsDel(k) { try { mine = true; localStorage.removeItem(k) } finally { mine = false } }
 
   function code() { return (lsGet(K_CODE) || '').trim().toUpperCase() }
 
@@ -122,8 +119,7 @@
   }
 
   /* --------------------------------------------------------- the gate */
-  function askForCode(manual) {
-    if (document.getElementById('pleEnrol')) return;
+  function askForCode() {
     var ov = document.createElement('div');
     ov.id = 'pleEnrol';
     ov.innerHTML = '<div class="pe-card"><div class="pe-k">PLE REAP Medicine</div>' +
@@ -133,11 +129,9 @@
       '<form id="peF" autocomplete="off"><input id="peC" placeholder="XXXX-XXXX" spellcheck="false" ' +
       'autocapitalize="characters"><button type="submit" id="peB">Continue</button></form>' +
       '<div class="pe-m" id="peM"></div>' +
-      '<button class="pe-skip" id="peS">' +
-      (manual ? 'Not now' : 'Use this device without a code') + '</button></div>';
+      '<button class="pe-skip" id="peS">Use this device without a code</button></div>';
     var st = document.createElement('style');
-    st.textContent = 'html.ple-enrolling .drm-wel{display:none!important}' +
-      '#pleEnrol{position:fixed;inset:0;z-index:100001;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
+    st.textContent = '#pleEnrol{position:fixed;inset:0;z-index:99998;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
       '#pleEnrol .pe-card{width:min(430px,calc(100vw - 48px));box-sizing:border-box;text-align:center;background:#141924;border:1px solid #2A3242;border-radius:18px;padding:30px 26px;color:#E8ECF4;font-family:system-ui,sans-serif}' +
       '#pleEnrol .pe-k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F2C14E}' +
       '#pleEnrol h2{margin:6px 0 10px;font-size:1.4rem}' +
@@ -148,8 +142,6 @@
       '#pleEnrol .pe-m{min-height:20px;margin-top:12px;font-size:.84rem;color:#B04A42}' +
       '#pleEnrol .pe-skip{margin-top:16px;background:none;border:0;color:#9AA6BC;font-size:.8rem;text-decoration:underline;cursor:pointer}';
     document.head.appendChild(st); document.body.appendChild(ov);
-    document.documentElement.classList.add('ple-enrolling');
-    function shut() { document.documentElement.classList.remove('ple-enrolling'); }
     var f = ov.querySelector('#peF'), c = ov.querySelector('#peC'), m = ov.querySelector('#peM');
     c.focus();
     f.addEventListener('submit', function (e) {
@@ -159,15 +151,13 @@
       m.style.color = '#9AA6BC'; m.textContent = 'Checking…';
       api('/api/enrol', { method: 'POST', body: { code: v } }).then(function (j) {
         lsSet(K_CODE, v); lsSet(K_WHO, JSON.stringify(j.resident));
-        me = j.resident; ov.remove(); st.remove(); shut();
-        paintLink(); start();
+        me = j.resident; ov.remove(); st.remove();
+        start();
       }).catch(function (err) { m.style.color = '#B04A42'; m.textContent = err.message });
     });
     ov.querySelector('#peS').addEventListener('click', function () {
-      /* nothing syncs, everything still works; they can enrol later from
-         the rail, so this is a choice rather than a dead end */
-      if (!manual) lsSet(K_CODE, '');
-      ov.remove(); st.remove(); shut(); paintLink();
+      /* nothing syncs, everything still works; they can enrol later */
+      lsSet(K_CODE, ''); ov.remove(); st.remove();
     });
   }
 
@@ -224,76 +214,21 @@
         .catch(function () {});
     },
     flush: flush,
-    enrol: function () { askForCode(true) },
-    forget: function () {
-      lsDel(K_CODE); lsSet(K_WHO, ''); lsSet(K_SINCE, '0');
-      me = null; clearInterval(poll); paintLink();
-    },
+    forget: function () { lsSet(K_CODE, ''); lsSet(K_WHO, ''); lsSet(K_SINCE, '0'); me = null; clearInterval(poll); },
     api: api
   };
 
-  /* A way back in.
-   *
-   * The gate used to be the only door, and it opened once: answer "use
-   * this device without a code" and nothing ever asked again, with no
-   * control anywhere to change your mind. This puts the state in the rail
-   * — which is the menu on a phone — so the answer is always visible and
-   * always reversible.
-   */
-  function paintLink() {
-    var rail = document.getElementById('rail');
-    if (!rail) return;
-    var row = document.getElementById('pleLink');
-    if (!row) {
-      row = document.createElement('button');
-      row.id = 'pleLink';
-      row.type = 'button';
-      var st = document.createElement('style');
-      st.textContent =
-        '#pleLink{display:block;width:calc(100% - 28px);margin:10px 14px 18px;padding:10px 12px;' +
-        'border-radius:11px;border:1px solid #2A3242;background:#141924;color:#E8ECF4;' +
-        'font:inherit;font-size:12.5px;text-align:left;cursor:pointer;line-height:1.45}' +
-        '#pleLink:hover{border-color:#3C4760}' +
-        '#pleLink b{display:block;font-size:12.5px;font-weight:700}' +
-        '#pleLink span{color:#9AA6BC;font-size:11.5px}' +
-        '#pleLink.on{border-color:#2F6B45}' +
-        '#pleLink.on b{color:#8FE0AC}';
-      document.head.appendChild(st);
-      row.addEventListener('click', function () { askForCode(true) });
-      rail.appendChild(row);
-    }
-    if (me && me.name) {
-      row.className = 'on';
-      row.innerHTML = '<b>Linked: ' + String(me.name).replace(/[<&]/g, '') + '</b>' +
-        '<span>Your progress follows you to any device. Tap to use a different code.</span>';
-    } else {
-      row.className = '';
-      row.innerHTML = '<b>Not linked to a record</b>' +
-        '<span>This device keeps your work on its own. Tap to enter your resident code.</span>';
-    }
-  }
-
   function boot() {
-    paintLink();
-    /* a link anyone can be sent: ple-reap...workers.dev/#enrol */
-    var asked = /(^|[#?&])enrol\b/.test(location.hash + location.search);
     if (!code()) {
-      /* a blank code means they chose to work locally; do not nag, but the
-         rail still offers the way back */
-      if (lsGet(K_CODE) === null || asked) askForCode(asked);
+      /* a blank code means they chose to work locally; do not nag */
+      if (lsGet(K_CODE) === null) askForCode();
       return;
     }
     api('/api/enrol', { method: 'POST', body: { code: code() } }).then(function (j) {
-      me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); paintLink(); start();
+      me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); start();
     }).catch(function (e) {
-      if (e.status === 404) { lsDel(K_CODE); askForCode() }       /* roster changed */
-      else if (asked) askForCode(true);
+      if (e.status === 404) { lsSet(K_CODE, ''); askForCode() }   /* roster changed */
     });
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  /* Adding #enrol to a page that is already open changes the hash without
-     reloading, so boot() never sees it. Catch that too. */
-  addEventListener('hashchange', function () {
-    if (/(^|[#?&])enrol\b/.test(location.hash)) askForCode(true);
-  });
 })();

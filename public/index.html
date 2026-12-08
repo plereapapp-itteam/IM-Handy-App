@@ -3499,7 +3499,7 @@ html .hero{background:
 .brand h1 small{display:block;font-size:.66rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#F2C14E;margin-top:4px}
 .nav button.on{box-shadow:inset 0 0 0 2px rgba(143,220,235,.55)!important}
 
-/* Dr. M welcome card and floating Navigator in the new identity */
+/* Dr. Jay welcome card and floating Navigator in the new identity */
 .drm-wel{background:radial-gradient(800px 500px at 50% 60%,rgba(63,167,196,.38),rgba(6,14,30,.88))!important}
 .drm-wel .dw-bub{color:#14213d!important;border-top:5px solid var(--mm-berry)}
 .drm-wel .dw-tx{color:#0A1A2E!important}
@@ -4268,10 +4268,10 @@ section.plate:nth-of-type(7n+7){--tex:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 .rail .tools #soBtn{--tb:var(--n-red);color:#FFC9D3!important}
 
 
-/* Dr. M beside the PLATES label: animated, glowing, opens the Navigator */
+/* Dr. Jay beside the PLATES label: animated, glowing, opens the Navigator */
 .rail .nav-h{position:relative}
 .drm-rail{flex:none;width:80px;height:103px;margin:-58px 0 -8px 0;padding:0;border:0;cursor:pointer;
-  background:url(img/d912a7eef2a993f9.webp) center bottom/contain no-repeat;transform-origin:50% 100%;
+  background:url(img/947b954aeac6a950.webp) center bottom/contain no-repeat;transform-origin:50% 100%;
   animation:drmRailBob 2.6s ease-in-out infinite,drmRailGlow 2.6s ease-in-out infinite;filter:drop-shadow(0 0 4px rgba(255,214,102,.75)) drop-shadow(0 3px 4px rgba(0,0,0,.45))}
 .drm-rail:hover,.drm-rail:focus-visible{animation:drmRailWave .6s ease-in-out 2,drmRailGlow 1.2s ease-in-out infinite;outline:none}
 @keyframes drmRailBob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-3deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-2px) rotate(3deg)}}
@@ -5760,16 +5760,6 @@ html.calm body .lsn .lsn-top:hover:not(.on){transform:none}
 .ox-link summary{cursor:pointer;font-weight:700;font-size:.9rem}
 .ox-link pre{overflow:auto;padding:11px 13px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-size:.76rem;line-height:1.5}
 </style>
-<style>/* mentor-portrait-crop */
-/* The portrait is 444x620 with the head in the top third. A later rule in
-   this file re-framed every .portrait as a centred object-fit:cover crop,
-   which on a portrait-shaped photo takes about 40px off the top and cuts
-   his hair. My Med APP never used cover: it sits the image at top:6% and
-   104% width, so the circle's own gradient shows as headroom above the
-   head. Restore that treatment here, for the mentor portrait only. */
-.mentor .portrait img{position:absolute;left:50%;top:6%;width:104%;height:auto;
-  object-fit:fill;transform:translateX(-50%)}
-</style>
 <body>
 <a class="skip-link" href="#stage">Skip to the plate</a>
 
@@ -6006,79 +5996,72 @@ html.calm .bp-intro,html.calm .bp-intro::before{animation:none}
       <div class="toc" id="toc"></div>
     </section>
 <section class="plate" data-id="welcome" data-c="#9A6B12" data-e="💌" data-n="III" data-t="Welcome Message from the Mentor" hidden>
-      <header class="ph"><div class="big">💌</div><div><div class="eyebrow">Plate III · A message for the future internist</div><h2>Welcome Message from the Mentor</h2><div class="sub">A personal message from the mentor to every internal medicine resident</div></div><div class="badge"><img data-dup="aa880799" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><span>PLE REAP<br>Medicine</span></div></header>
-      <!-- dr-m-welcome --><div class="letter">
+      <header class="ph"><div class="big">💌</div><div><div class="eyebrow">Plate III · A message for the future internist</div><h2>Welcome Message from the Mentor</h2><div class="sub">A message to every internal medicine resident in the Philippines</div></div><div class="badge"><img data-dup="aa880799" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><span>PLE REAP<br>Medicine</span></div></header>
+      <div class="letter">
         <aside class="mentor">
-          <div class="portrait"><img src="img/d78768118750059c.webp" alt="Janill I. Magano, MD, MHPEd, DipAIML"></div>
+          <div class="portrait"><img data-dupsrc="3ae5472a" src="img/d2a415c1fc4e8b24.webp" alt="Edgardo DC Tiglao, Jr., MD, MHA, FPCP, FPCCP, FPSCCM"></div>
           <div class="kicker">Mentor</div>
-          <h3>Janill I. Magano, MD, MHPEd, DipAIML</h3>
+          <h3>Edgardo DC Tiglao, Jr., MD, MHA, FPCP, FPCCP, FPSCCM</h3>
           <ul>
-            <li>Master in Health Professions Education</li>
-            <li>Diplomate in Artificial Intelligence and Machine Learning</li>
-            <li>Dean and Professor, College of Medicine, Tarlac State University</li>
+            <li>Most Outstanding Fellow in Training (MOFIT), PCCP</li>
+            <li>Most Outstanding House Staff, Philippine Heart Center</li>
+            <li>Best in Research, Philippine Heart Center</li>
           </ul>
         </aside>
-
         <article class="paper">
-          <div class="dear">Dear Future Internists,</div>
-          <p>You are entering internal medicine at a moment when both halves
-            of your work are changing at once: how medicine is practised, and
-            how medicine is learned. Neither change is going to wait politely
-            until you have finished training.</p>
-          <p>Take the practice first. Decision support at the bedside, imaging
-            that reports itself, risk models built from millions of records,
-            notes drafted by a machine &mdash; these are arriving in Philippine
-            wards faster than any curriculum can absorb them. None of it
-            removes the internist. It moves the internist. The part of our
-            work that was retrieval, a machine now does faster than we ever
-            did. What is left is the part it cannot do: weighing a finding
-            against a whole person, knowing when the model is confidently
-            wrong, and sitting with a family at the moment the news is bad.
-            That is not a smaller job. It is the harder one, and it is yours.</p>
-          <p>Now the learning. We understand more about how memory actually
-            works than was known when your consultants trained, and almost
-            none of it supports the way most of us studied. Rereading feels
-            productive and is not. Retrieval feels uncomfortable and works.
-            Spacing beats cramming, even when cramming feels faster. Feedback
-            while the attempt is still warm beats feedback a week later. These
-            are not opinions about study habits; they are among the most
-            replicated findings in the science of learning.</p>
-          <p><b>I.M. Handy</b> is what those findings look like when they are
-            built into a tool rather than written in a paper. Every
-            subspecialty opens in <b>Lessons</b>, laid out in order and in
-            plain language, and continues in <b>Practice MCQs</b> and
-            <b>Flashcards</b>, where you produce the answer before you are
-            shown it. <b>Code Room</b> puts you at the bedside of a patient
-            deteriorating in real time, because recognition under pressure is
-            a separate skill from recall at a desk; it is in beta, and the
-            plate itself will ask you what to fix. <b>Simulation Exam</b>
-            builds a paper to the PSBIM blueprint itself, so the first time
-            you sit a paper of that shape is not the day it counts.</p>
-          <p>Let me be clear about one thing: it does not replace Harrison&rsquo;s,
-            your society guidelines or your consultants. It complements them.
-            Its work is to take material that is hard to consume and make it
-            digestible, so that what you read in your references finally
-            stays. When a topic needs depth, go back to your books; when it
-            needs to be remembered, come back here.</p>
+          
+          <div class="dear">Dear Fellow Internist,</div>
+          <p>I will not open by telling you that residency is hard. You already
+            know. You know what it is to come off duty and find the census has
+            grown instead of shrunk; to be the one called at three in the
+            morning because the patient in the far bed has dropped his pressure;
+            to carry a list you cannot finish and a reading list you have not
+            started. I served as <b>Chief Resident</b>, and later as <b>Chief
+            Fellow</b>, and what I remember most clearly from both is not the
+            teaching rounds. It is the tiredness, and how ordinary it became.</p>
+          <p>So let me tell you instead what carried me through, because it was
+            not talent and it was not luck.</p>
+          <p>It was <b>discipline</b>, and the unglamorous kind. Twenty minutes
+            with a chapter before duty. Ten questions after endorsement, every
+            day, whether or not I felt like it. A plan written down in advance,
+            so that on the days I was too tired to decide anything, I did not
+            have to decide. Discipline is what holds when motivation is absent,
+            and in training motivation is absent often.</p>
+          <p>But discipline on its own becomes drudgery, and drudgery does not
+            survive three years of residency and another three of fellowship.
+            What keeps it alive are the <b>sparks</b>: the diagnosis you made
+            before anyone else saw it; the question you finally got right after
+            missing it four times; the junior who tells you that something you
+            said stayed with them. Collect those. They are not sentimentality.
+            They are fuel, and you will need them.</p>
+          <p>Discipline carries you and the sparks keep it burning. I have not
+            met anyone who passed the boards on one without the other.</p>
+          <p>This app was built for that reality, not for an imaginary resident
+            with free afternoons. <b>Lessons</b> takes the whole of internal
+            medicine part by part and chapter by chapter, so that twenty
+            unplanned minutes still buy you something whole. <b>Clinical
+            Practice Guidelines</b> is here because we practise in the
+            Philippines, and the answer on the ward is not always the answer in
+            an American textbook. <b>Practice MCQs</b> carries a rationale on
+            every item, because a question you cannot learn from is a question
+            wasted. <b>Flashcards</b> are for the minutes you cannot read in.
+            <b>Simulation Exam</b> papers draw to the published blueprints, in their own
+            proportions. <b>Board Prep</b> is built to the PSBIM blueprint
+            itself — 360 items, the four categories, the eight task types, the
+            real quotas — so that the first time you sit a paper of that shape
+            is not the day it counts.</p>
           <p>Around them, <b>My Subspecialties</b>, <b>My Personal Study
-            Guide</b> and <b>My Progress</b> exist for one purpose: to take
-            the deciding off your shoulders on the days you have nothing left
-            to decide with, and to show you honestly where you stand rather
-            than where you hope you stand.</p>
-          <p>So use it in the minutes you actually have, not the hours you
-            wish you had. Recall before you reveal. Go back to what you
-            missed. Rest when you must &mdash; rest is part of the discipline,
-            not a break from it &mdash; and come back the next day.</p>
-          <p>Embrace what is coming. Learn the tools, and learn them well
-            enough to know their limits, because the physician who understands
-            the machine will always be worth more than the one who fears it
-            and more than the one who trusts it blindly. But hold on to what
-            does not change: the history taken carefully, the examination done
-            properly, the patient treated as a person and not a problem list.
-            That is the part no model will take from you, and it is the part
-            your patients will remember.</p>
+            Guide</b> and <b>My Progress</b> exist for one purpose: to take the
+            deciding off your shoulders on the days you have nothing left to
+            decide with, and to show you honestly where you stand rather than
+            where you hope you stand.</p>
+          <p>Use it in the minutes you actually have, not the hours you wish you
+            had. Recall before you reveal. Go back to what you missed. Rest when
+            you must — rest is part of the discipline, not a break from it — and
+            come back the next day.</p>
           <p>The ward will teach you medicine. Let this help you keep it.</p>
-          <div class="sign"><img data-dup="aa880799" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><div><b>Janill I. Magano, MD, MHPEd, DipAIML</b><span>Mentor, PLE REAP Medicine</span><span class="hon">2008 Ten Outstanding Students of the Philippines (Malacanang Palace)</span><span class="hon">2024 Nominee for The Outstanding Young Men of the Philippines</span></div></div>
+          <div class="sign"><img data-dup="aa880799" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><div><b>Edgardo DC Tiglao, Jr., MD, MHA, FPCP, FPCCP, FPSCCM</b><span>CEO, PLE REAP Medicine, Inc.</span></div></div>
+        
         </article>
       </div>
     </section>
@@ -6093,7 +6076,7 @@ html.calm .bp-intro,html.calm .bp-intro::before{animation:none}
         <div>
           <div class="eyebrow">Who we are</div>
           <h3>From one app to whole review programs</h3>
-          <div class="typed" aria-hidden="true"><span id="typed">Thrive in medical school and training.</span><i></i></div>
+          <div class="typed" aria-hidden="true"><span id="typed">Thrive in medical school.</span><i></i></div>
           <p class="lead">PLE REAP began with a plain need: medical and nursing students and graduates wanted help that was convenient, accessible and in their pocket. The answer was a mobile app, designed by professionals with extensive backgrounds in their fields, including physicians and educators who know what medical school demands.</p>
           <p class="lead" style="margin-top:10px">That app has since grown into a complete study companion covering the core and clinical subjects of the medical curriculum, and into program lines that reach the whole of medical training: the schools themselves, the faculty and trainers who teach in them, and the students, interns and residents who learn there.</p><p class="lead" style="margin-top:10px">The work begins in the curriculum rather than beside it. PLE REAP integrates with a school’s own program, builds focused education and training from the ground up, and carries it through assessment and simulation to the thing all of it is for: a physician who practises competently and safely.</p>
         </div>
@@ -6862,7 +6845,7 @@ var tocX=null;
 plates.forEach(function(p,i){
   var b=document.createElement('button'); b.type='button';
   b.style.setProperty('--k',p.dataset.c); b.innerHTML='<span class="num">'+p.dataset.n+'</span><span>'+p.dataset.t+'</span>'+(EMPTY[p.dataset.id]?'<span class="tag">To follow</span>':'<span class="em">'+p.dataset.e+'</span>');
-  var isX=p.dataset.n.indexOf('.')>0, sec=p.dataset.n.split('.')[0], SN={XI:['SDL Resources','Four resources for self-directed learning: the units one by one, the Philippine guidelines, the Code Room (now in beta) and the bedside calculators'],XII:['Self-Assessment Tools','Four ways to test yourself, from single questions to a full mock Diplomate paper'],XIII:['Gamification','Three games that put your recall against the clock'],XIV:['Trainer\u2019s Corner','What the trainer sets, rates and tracks']}[sec];
+  var isX=p.dataset.n.indexOf('.')>0, sec=p.dataset.n.split('.')[0], SN={XI:['SDL Resources','Four resources for self-directed learning: the units one by one, the Philippine guidelines, the Code Room and the bedside calculators'],XII:['Self-Assessment Tools','Four ways to test yourself, from single questions to a full mock Diplomate paper'],XIII:['Gamification','Three games that put your recall against the clock'],XIV:['Trainer\u2019s Corner','What the trainer sets, rates and tracks']}[sec];
   if(isX&&/\.1$/.test(p.dataset.n)){var gh=document.createElement('div'); gh.className='nav-x'; gh.innerHTML='<span class="num">'+sec+'</span><span>'+SN[0]+'</span>'; nav.appendChild(gh);
     tocX=document.createElement('div'); tocX.className='toc-x'; tocX.innerHTML='<div class="toc-xh"><span class="n">'+sec+'</span><span><small>PLATE '+sec+'</small>'+SN[0]+'<i>'+SN[1]+'</i></span></div><div class="toc-xg"></div>'; toc.appendChild(tocX)}
   if(isX)b.classList.add('sub');
@@ -7103,7 +7086,7 @@ function typer(el,W){ if(reduce||!el)return; var w=0,c=0,del=false;
     if(!del&&c===s.length){del=true; wait=w===W.length-1?3200:1100} else if(del&&c===0){del=false; w=(w+1)%W.length; wait=300}
     setTimeout(tick,wait)})();
 }
-typer($('#typed'),['Read.','Explore.','Assess.','Thrive in medical school and training.']); typer($('#typedC'),['Read.','Explore.','Assess.','Master internal medicine.']);
+typer($('#typed'),['Read.','Explore.','Assess.','Thrive in medical school.']); typer($('#typedC'),['Read.','Explore.','Assess.','Master internal medicine.']);
 
 /* ---------- program calendar ---------- */
 (function(){
@@ -12163,7 +12146,7 @@ var NG={
  podcasts:{s:[['💭','How are you feeling?','Tap the line that sounds most like you; the plate points you to the right audio.','#pcMoods'],['🎧','Listen','Press ▶ Listen on a podcast card. Mark it as listened, or tell us it helped.','#pcGroups'],['🌬️','Breathe','Use Start breathing for a guided breathing exercise.','#pcGo'],['☎️','Need to talk to someone?','Crisis hotline numbers are listed at the end of the plate.','']]},
  jackpot:{s:[['🎰','The Jackpot Quest','Press START and the reels choose the subjects for your next five. 45 items in 15 sets of 3, 60 seconds per item. One miss and you start again.',''],['📝','Notes','You start with 20 notes. Wheel of Fortune jackpots and Road to Diplomate Status wins add more, up to 100.',''],['📜','How to Play','Read the How to Play card on the game’s cover before you start.','']]},
  wheel:{s:[['🎡','Spin and answer','Spin the wheel, then answer within 60 seconds to grow your bank.',''],['🏆','Grand Jackpot','Reach ₱100,000 for the Grand Jackpot, which adds 10 notes to the Jackpot Round.',''],['📜','How to Play','Read the How to Play card on the game’s cover before you start.','']]},
- drm:{s:[['🩺','Ten worlds','Guide Dr. M through ten 3D worlds. Odd levels are Basic Sciences, even levels Clinical Sciences.',''],['🏁','Pit stops','Each level has six pit stops, one per Board subject, with 3 questions from this app’s question bank, 40 seconds each. Questions climb from Remembering (Levels 1–2) to Evaluating (Levels 9–10).',''],['👑','Bosses','A boss guards Pit Stop 6 in every level. Defeat it to open the gate.','']]},
+ drm:{s:[['🩺','Ten worlds','Guide Dr. Jay through ten 3D worlds. Odd levels are Basic Sciences, even levels Clinical Sciences.',''],['🏁','Pit stops','Each level has six pit stops, one per Board subject, with 3 questions from this app’s question bank, 40 seconds each. Questions climb from Remembering (Levels 1–2) to Evaluating (Levels 9–10).',''],['👑','Bosses','A boss guards Pit Stop 6 in every level. Defeat it to open the gate.','']]},
  snakes:{s:[['🎲','Earn every roll','Play against a simulated Rival Resident. Answer correctly to earn each roll of the die.',''],['🐍','Squares on the road','Event squares, ladders and snakes move you forward or back on the Road to Diplomate Status.',''],['📜','How to Play','Read the How to Play card on the game’s cover before you start.','']]}
 };
 var st=document.createElement('style');st.textContent=
@@ -12209,7 +12192,7 @@ var tab='gen';
 function paint(){var p=cur(),id=p&&p.dataset.id,G=NG[id];ov.querySelectorAll('[data-ngt]').forEach(function(b){b.classList.toggle('on',b.dataset.ngt===tab);b.setAttribute('aria-selected',b.dataset.ngt===tab)});
  var pb=ov.querySelector('[data-ngt="plate"]');pb.textContent='📍 This plate'+(p?': '+p.dataset.t:'');
  var B=document.getElementById('ngB');
- var choose='<div class="ng-choose"><img class="ng-mini" src="'+DRM+'" alt=""><div><b>How would you like to learn this?</b><span>Read the steps at your own pace, or let Dr. M walk you through them on the screen.</span></div><button type="button" class="ng-tourbtn" data-ntour="'+tab+'">▶ Take the tour</button></div>';
+ var choose='<div class="ng-choose"><img class="ng-mini" src="'+DRM+'" alt=""><div><b>How would you like to learn this?</b><span>Read the steps at your own pace, or let Dr. Jay walk you through them on the screen.</span></div><button type="button" class="ng-tourbtn" data-ntour="'+tab+'">▶ Take the tour</button></div>';
  if(tab==='gen')B.innerHTML=choose+'<p class="ng-lead">📖 <b>The guide</b>: how to move around the whole program. Tap Show me and the screen points to the part it describes.</p>'+stepsHTML(GEN)+'<h4 style="margin:16px 0 0">Go straight to a plate</h4>'+dirHTML();
  else B.innerHTML=(G?choose:'')+'<p class="ng-lead">📖 <b>'+(p?(p.dataset.n?'Plate '+p.dataset.n+' · ':'')+p.dataset.t:'This plate')+'</b>: what to do here, step by step.</p>'+(G?stepsHTML(G.s):'<p>This plate has no special controls: read it, then use Next →.</p>')}
 function open(t){tab=t||'gen';paint();ov.hidden=false;var x=ov.querySelector('.ng-x');x&&x.focus()}
@@ -12222,9 +12205,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)
 function spot(sel){var el=null;try{var p=cur();el=(p&&p.querySelector(sel))||document.querySelector(sel)}catch(e){}if(!el)return;
  var d=el.closest('details');if(d)d.open=true;if(window.matchMedia('(max-width:980px)').matches&&el.closest('#rail')){var mb=document.getElementById('menuBtn');mb&&mb.click()}
  el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('ng-spot');setTimeout(function(){el.classList.remove('ng-spot')},3200)}
-var DRM='img/d912a7eef2a993f9.webp',RMv=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var DRM='img/947b954aeac6a950.webp',RMv=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 // tour: walk through the steps one at a time, pointing at each part
-var tw=document.createElement('div');tw.className='ng-tour';tw.hidden=true;tw.innerHTML='<div class="ng-hole"></div><img class="ng-drm" src="'+DRM+'" alt="Dr. M, your guide"><div class="ng-tip" role="dialog" aria-live="polite"><div class="ng-who"><b>Dr. M</b> · your guide</div><div class="ng-tk"></div><b class="ng-tt"></b><p class="ng-tx"></p><div class="ng-tb"><button type="button" data-tr="end">End tour</button><span></span><button type="button" data-tr="back">← Back</button><button type="button" data-tr="next" class="pri">Next →</button></div></div>';document.body.appendChild(tw);
+var tw=document.createElement('div');tw.className='ng-tour';tw.hidden=true;tw.innerHTML='<div class="ng-hole"></div><img class="ng-drm" src="'+DRM+'" alt="Dr. Jay, your guide"><div class="ng-tip" role="dialog" aria-live="polite"><div class="ng-who"><b>Dr. Jay</b> · your guide</div><div class="ng-tk"></div><b class="ng-tt"></b><p class="ng-tx"></p><div class="ng-tb"><button type="button" data-tr="end">End tour</button><span></span><button type="button" data-tr="back">← Back</button><button type="button" data-tr="next" class="pri">Next →</button></div></div>';document.body.appendChild(tw);
 var T=null;
 function tour(kind){var p=cur(),L=kind==='gen'?GEN:((NG[p&&p.dataset.id]||{}).s||[]);if(!L.length)return;close();T={L:L,i:0,name:kind==='gen'?'Whole program':(p?p.dataset.t:'This plate')};tw.hidden=false;showT()}
 function findEl(sel){if(!sel)return null;try{var p=cur();var el=(p&&p.querySelector(sel))||document.querySelector(sel);if(el){var d=el.closest('details');if(d)d.open=true;if(!el.getClientRects().length)return null}return el}catch(e){return null}}
@@ -12261,13 +12244,13 @@ function placeTop(){var hb=document.getElementById('hlBar'), ht=document.getElem
  var bottom=18,gr=gb.getBoundingClientRect();document.querySelectorAll('.nm-tab.on').forEach(function(t){var q=t.getBoundingClientRect();if(!q.width||getComputedStyle(t).opacity==='0')return;var gl=parseFloat(gb.style.left)||0;if(q.left<gl+gr.width+8&&q.right>gl-8)bottom=Math.max(bottom,innerHeight-q.top+10)});gb.style.bottom=bottom+'px'}
 placeTop();addEventListener('resize',placeTop);setInterval(placeTop,500);try{var hbo=document.getElementById('hlBar'); if(hbo&&window.ResizeObserver)new ResizeObserver(placeTop).observe(hbo); if(hbo)new MutationObserver(placeTop).observe(hbo,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-navtour]');if(t){tour(t.dataset.navtour)}});
-/* Dr. M greeting: the first thing the resident sees, and the first
+/* Dr. Jay greeting: the first thing the resident sees, and the first
    interaction of the session -- which is what lets the cafe music
    start, since no browser plays audible sound before the page has
    been touched. It used to wait on a profile event from the entry
    screen; that screen is gone, so it greets on its own now. */
 (function(){var WKEY='imlbuild26.ple27welcome';var FIRST=!localStorage.getItem(WKEY);try{localStorage.setItem(WKEY,'1')}catch(e){} setTimeout(greet,700); function greet(){var w=document.createElement('div');w.className='drm-wel';w.setAttribute('role','dialog');w.setAttribute('aria-label','Welcome back');
- w.innerHTML='<div class="dw-sp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="dw-row"><div class="dw-fig"><img src="'+DRM+'" alt="Dr. M"></div><div class="dw-bub"><span class="dw-who">Dr. M</span><p class="dw-tx" aria-live="polite"></p><div class="dw-btns"><button type="button" class="dw-go">Continue ▶</button><button type="button" class="dw-tour">🧭 Take the tour</button></div></div></div>';
+ w.innerHTML='<div class="dw-sp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="dw-row"><div class="dw-fig"><img src="'+DRM+'" alt="Dr. Jay"></div><div class="dw-bub"><span class="dw-who">Dr. Jay</span><p class="dw-tx" aria-live="polite"></p><div class="dw-btns"><button type="button" class="dw-go">Continue ▶</button><button type="button" class="dw-tour">🧭 Take the tour</button></div></div></div>';
  document.body.appendChild(w);var msg=FIRST?'Welcome to your journey! Your lessons are ready.':'Welcome back to your journey!',tx=w.querySelector('.dw-tx'),done=false,auto=null;
  function close(){if(done)return;done=true;clearTimeout(auto);w.classList.add('out');setTimeout(function(){w.remove()},450)}
  setTimeout(function(){w.classList.add('in');if(RMv){tx.textContent=msg}else{var i=0;var t=setInterval(function(){i++;tx.textContent=msg.slice(0,i);if(i>=msg.length)clearInterval(t)},45)}},120);
@@ -13814,9 +13797,9 @@ window.PLE27CG=function(el){var p=document.querySelector('section.plate:not([hid
 /* profiles saved before the year-level field: pre-fill the new form so only the year is needed */
 (function(){function fill(){var o=window.PLE27OLD;if(!o)return;var m={rgF:o.f,rgM:o.m,rgL:o.l,rgS:o.s};for(var id in m){var e=document.getElementById(id);if(e&&!e.value&&m[id])e.value=m[id]}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fill);else fill();setTimeout(fill,1500)})();
-/* Dr. M in the menu header: click to open the Navigator */
+/* Dr. Jay in the menu header: click to open the Navigator */
 (function(){function add(){var h=document.querySelector('.rail .nav-h:not(.nav-game)');if(!h||h.querySelector('.drm-rail'))return;
- var b=document.createElement('button');b.type='button';b.className='drm-rail';b.setAttribute('aria-label','Dr. M: open the Navigator');
+ var b=document.createElement('button');b.type='button';b.className='drm-rail';b.setAttribute('aria-label','Dr. Jay: open the Navigator');
  var t=document.createElement('span');t.className='drm-rail-tip';t.textContent='Open the Navigator';
  b.addEventListener('click',function(e){e.stopPropagation();var n=document.getElementById('ngTop');if(n){n.click()}
    if(window.matchMedia('(max-width:980px)').matches){var mb=document.getElementById('menuBtn');var r=document.querySelector('.rail');if(r&&r.classList.contains('open')&&mb)mb.click()}});
@@ -14058,7 +14041,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i
 <script type="text/plain" id="drmLv9"></script>
 <script type="text/plain" id="drmLv10"></script>
 <script>
-/* ===== XIII.4 · Dr. M's Adventures: the 3D game runs in a frame and draws its pit-stop questions from this app's Multiple Choice Questions bank ===== */
+/* ===== XIII.4 · Dr. Jay's Adventures: the 3D game runs in a frame and draws its pit-stop questions from this app's Multiple Choice Questions bank ===== */
 (function(){
 var cur=false,url=null;
 function el(id){return document.getElementById(id)}
@@ -14088,36 +14071,36 @@ addEventListener('message',function(e){var f=el('drmFrame');if(!f||e.source!==f.
 });
 var GP=null,RUN=null;
 function open(){var host=el('drmView');if(!host)return;LIVE=false;WANT='menu';RUN=null;guide();
-  host.innerHTML='<div class="drm-bar"><div><b>🩺 Dr. M’s Adventures</b><br><small id="drmAdvL">Build your adventure: choose the subjects and topics you have studied.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="drmAdvB">🧭 My adventure</button><button type="button" id="drmHow">📜 How to Play</button><button type="button" id="drmFs">⛶ Full screen</button></div></div><div class="drm-wrap" id="drmWrap"><div class="drm-wait">🧭 Build your adventure to begin.</div></div>';
+  host.innerHTML='<div class="drm-bar"><div><b>🩺 Dr. Jay’s Adventures</b><br><small id="drmAdvL">Build your adventure: choose the subjects and topics you have studied.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="drmAdvB">🧭 My adventure</button><button type="button" id="drmHow">📜 How to Play</button><button type="button" id="drmFs">⛶ Full screen</button></div></div><div class="drm-wrap" id="drmWrap"><div class="drm-wait">🧭 Build your adventure to begin.</div></div>';
   el('drmHow').onclick=guide;el('drmAdvB').onclick=function(){builder(false)};
   el('drmFs').onclick=function(){var w=el('drmWrap'),f=el('drmFrame');try{(w.requestFullscreen||w.webkitRequestFullscreen).call(w)}catch(e){};try{f&&f.contentWindow.focus()}catch(e){}};
   GP=window.ple27txt('drmGame').then(function(t){url=url||URL.createObjectURL(new Blob([t],{type:'text/html'}));return url});
-  GP.catch(function(){var w=el('drmWrap');if(w)w.innerHTML='<div class="mq-empty">Dr. M’s Adventures could not open in this browser. Please update your browser and try again.</div>'});
+  GP.catch(function(){var w=el('drmWrap');if(w)w.innerHTML='<div class="mq-empty">Dr. Jay’s Adventures could not open in this browser. Please update your browser and try again.</div>'});
   if(window.PLE27POOL)window.PLE27POOL().catch(function(){})}
 /* start (or restart) the game frame with the chosen adventure */
-function launch(){var w=el('drmWrap');if(!w||!GP)return;w.innerHTML='<div class="drm-wait">Opening Dr. M’s Adventures…</div>';
+function launch(){var w=el('drmWrap');if(!w||!GP)return;w.innerHTML='<div class="drm-wait">Opening Dr. Jay’s Adventures…</div>';
   var L=el('drmAdvL');if(L)L.innerHTML='🧭 <b>'+esc(RUN.name)+'</b> · '+RUN.N+' level'+(RUN.N>1?'s':'')+' × '+RUN.stops+' pit stops · questions from this app’s question bank';
-  GP.then(function(u){if(!cur)return;w.innerHTML='<iframe id="drmFrame" title="Dr. M’s Adventures" allow="fullscreen; autoplay" allowfullscreen></iframe>';var f=el('drmFrame');f.src=u;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(e){}})})}
+  GP.then(function(u){if(!cur)return;w.innerHTML='<iframe id="drmFrame" title="Dr. Jay’s Adventures" allow="fullscreen; autoplay" allowfullscreen></iframe>';var f=el('drmFrame');f.src=u;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(e){}})})}
 
 var G=[["🎮","Controls","<b>← →</b> or <b>A D</b> to run, <b>Space</b> or <b>↑</b> to jump, <b>F</b> or <b>J</b> to fire, <b>B</b> or <b>L</b> to throw dynamite. On phones and tablets, touch buttons appear on the screen."],
  ["🗺️","Ten worlds","Odd levels are <b>Basic Sciences</b>, even levels <b>Clinical Sciences</b>. Questions climb from <b>Remembering</b> (Levels 1–2) to <b>Evaluating</b> (Levels 9–10)."],
  ["🏁","Six pit stops per level","Each pit stop is one Board subject: <b>3 questions</b> from this app’s question bank, <b>40 seconds</b> each. One wrong answer or time-out fails the set: you lose a life and go back to the last pit stop you cleared."],
  ["❤️","Lives and time","You have <b>3 lives</b> and <b>30 minutes</b> per level. Earn extra lives from HDL hearts and every <b>50 ATP</b> coins. Your best try on each level is the score that counts."],
- ["💊","Capsules make you stronger","1st capsule: Dr. M grows. 2nd: <b>Armor</b>. 3rd: <b>Surfactant Shield</b>, 10 seconds of invincibility. A hit takes away armor first, then size; a hit while small costs a life."],
+ ["💊","Capsules make you stronger","1st capsule: Dr. Jay grows. 2nd: <b>Armor</b>. 3rd: <b>Surfactant Shield</b>, 10 seconds of invincibility. A hit takes away armor first, then size; a hit while small costs a life."],
  ["💉","Weapons","Your first weapon is the <b>Syringe Blaster</b>; a second syringe turns it into a <b>Bazooka</b>. <b>Dynamite</b> comes 3 sticks at a time once you have a weapon. Weapons are kept until you lose a life."],
  ["🧱","Hidden surprises","Hit glowing lab crates from below for power-ups. Some ordinary-looking bricks hide <b>coins</b> or a <b>surprise upgrade</b>: keep hitting them until they are empty."],
  ["👑","Defeat the boss","A boss guards <b>Pit Stop 6</b>. Empty its health bar with shots, stomps on its head, rockets or dynamite to open the gate. Each level’s boss is tougher than the last."],
  ["⚠️","Watch your step","Avoid snapping plants, fire vents, fire bars, falling icicles and stalactites, and each world’s pits. Wind and currents push you in some worlds."],
  ["🔊","Music and stopping","Set the music volume with the 🔊 slider at the top while you play. <b>⏹ Stop</b> ends the try and restarts the level."]];
-var OV=null;function guide(){if(OV)OV.remove();var o=document.createElement('div');o.className='jqc jqg drmg';o.setAttribute('role','dialog');o.setAttribute('aria-label','How to play Dr. M’s Adventures');
+var OV=null;function guide(){if(OV)OV.remove();var o=document.createElement('div');o.className='jqc jqg drmg';o.setAttribute('role','dialog');o.setAttribute('aria-label','How to play Dr. Jay’s Adventures');
   var bulbs='';for(var i=0;i<40;i++)bulbs+='<i style="--i:'+i+'"></i>';
-  o.innerHTML='<div class="jqc-rays"></div><canvas class="jqc-fx"></canvas><div class="jqc-bulbs">'+bulbs+'</div><div class="jqc-in jqg-in"><div class="gs-bar" style="display:none!important" aria-hidden="true"></div><div class="jqc-k">PLE REAP Medicine · Dr. M’s Adventures</div><h1 class="jqg-t">How to Play</h1><p class="jqg-s">Read the guidelines, then tap <b>NEXT</b>.</p><ol class="jqg-l">'+
+  o.innerHTML='<div class="jqc-rays"></div><canvas class="jqc-fx"></canvas><div class="jqc-bulbs">'+bulbs+'</div><div class="jqc-in jqg-in"><div class="gs-bar" style="display:none!important" aria-hidden="true"></div><div class="jqc-k">PLE REAP Medicine · Dr. Jay’s Adventures</div><h1 class="jqg-t">How to Play</h1><p class="jqg-s">Read the guidelines, then tap <b>NEXT</b>.</p><ol class="jqg-l">'+
     G.map(function(g,i){return '<li style="--d:'+(i*.06)+'s"><span class="jqg-e">'+g[0]+'</span><div><b>'+(i+1)+'. '+g[1]+'</b><p>'+g[2]+'</p></div></li>'}).join('')+'</ol><button type="button" class="jqc-go jqg-go" id="drmgNext">NEXT ▶</button></div>';
   document.body.appendChild(o);document.body.classList.add('jqc-open');OV=o;
   o.querySelector('#drmgNext').onclick=function(){closeGuide();if(!LIVE){cover();return}var f=el('drmFrame');try{f&&f.contentWindow.focus()}catch(e){}};setTimeout(function(){var b=el('drmgNext');if(b)b.focus({preventScroll:true})},300)}
 /* START phase: like the other games' covers; Coin Motif starts here */
 function prog(key){var r={u:1,j:0,g:false};try{var st=JSON.parse(localStorage.getItem(SKEY)||'{}'),nm=(window.PLE27&&PLE27.name?PLE27.name():'')||'',k=nm.trim().toLowerCase().replace(/\s+/g,' '),me=st.students&&st.students[k];key=key||(SEL.meta&&SEL.meta.key)||'comp';if(me&&key!=='comp')me=me.advs&&me.advs[key];if(me){r.u=me.unlocked||1;r.j=(me.journeys||[]).length;r.g=!!me.graduated}}catch(e){}return r}
-var CV=null;function cover(){closeCover();var p=prog(),NL=SEL.meta?SEL.meta.N:10,o=document.createElement('div');o.className='jqc drmc';o.setAttribute('role','dialog');o.setAttribute('aria-label','Dr. M’s Adventures');
+var CV=null;function cover(){closeCover();var p=prog(),NL=SEL.meta?SEL.meta.N:10,o=document.createElement('div');o.className='jqc drmc';o.setAttribute('role','dialog');o.setAttribute('aria-label','Dr. Jay’s Adventures');
   var bulbs='';for(var i=0;i<40;i++)bulbs+='<i style="--i:'+i+'"></i>';
   o.innerHTML='<div class="jqc-rays"></div><canvas class="jqc-fx"></canvas><div class="jqc-bulbs">'+bulbs+'</div><div class="jqc-in"><div class="gs-bar" style="display:none!important" aria-hidden="true"></div><div class="jqc-k">PLE REAP Medicine · Gamification</div>'+
    '<div class="drmc-seal" aria-hidden="true">🩺</div><h1 class="jqc-t drmc-t"><span>DR. M’S</span><b>ADVENTURES</b></h1>'+
