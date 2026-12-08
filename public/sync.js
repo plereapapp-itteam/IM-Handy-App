@@ -52,6 +52,17 @@
     api('/api/state', { method: 'POST', body: { entries: batch } })
       .catch(function () { batch.forEach(function (e) { if (!(e[0] in dirty)) dirty[e[0]] = e[1] }) });
   }
+  /* The same push, but one that can be waited on: logging out must not
+     leave the last few answers behind on a device the next person uses. */
+  function flushNow() {
+    clearTimeout(timer); timer = 0;
+    var keys = Object.keys(dirty);
+    if (!keys.length || !me) return Promise.resolve();
+    var batch = keys.map(function (k) { return [k, dirty[k]] });
+    return api('/api/state', { method: 'POST', body: { entries: batch } }).then(function () {
+      batch.forEach(function (e) { if (dirty[e[0]] === e[1]) delete dirty[e[0]] });
+    });
+  }
   Storage.prototype.setItem = function (k, v) {
     RAW.call(this, k, v);
     if (this === localStorage) { try { queue(String(k), String(v)) } catch (e) {} }
@@ -183,36 +194,64 @@
     if (skip) skip.addEventListener('click', shut);
   }
 
-  /* The menu box: who this device is linked to, and the way to change it. */
+  /* The menu box: who this device is linked to, and the way out. */
   function paintLink() {
     var rail = document.getElementById('rail');
     if (!rail) return;
     var row = document.getElementById('pleLink');
     if (!row) {
-      row = document.createElement('button');
+      row = document.createElement('div');
       row.id = 'pleLink';
-      row.type = 'button';
       var st = document.createElement('style');
       st.textContent =
-        '#pleLink{display:block;width:calc(100% - 28px);margin:10px 14px 18px;padding:10px 12px;' +
-        'border-radius:11px;border:1px solid #2A3242;background:#141924;color:#E8ECF4;' +
-        'font:inherit;font-size:12.5px;text-align:left;cursor:pointer;line-height:1.45}' +
-        '#pleLink:hover{border-color:#3C4760}' +
-        '#pleLink b{display:block;font-size:12.5px;font-weight:700}' +
+        '#pleLink{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);box-sizing:border-box;' +
+        'margin:10px 14px 18px;padding:10px 12px;border-radius:11px;border:1px solid #2A3242;' +
+        'background:#141924;color:#E8ECF4;font-size:12.5px;line-height:1.45}' +
+        '#pleLink .pl-who{flex:1;min-width:0}' +
+        '#pleLink b{display:block;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
         '#pleLink span{color:#9AA6BC;font-size:11.5px}' +
         '#pleLink.on{border-color:#2F6B45}' +
-        '#pleLink.on b{color:#8FE0AC}';
+        '#pleLink.on b{color:#8FE0AC}' +
+        '#pleLink button{flex:none;padding:7px 11px;border-radius:9px;border:1px solid #3C4760;' +
+        'background:transparent;color:#E8ECF4;font:inherit;font-size:12px;font-weight:700;cursor:pointer}' +
+        '#pleLink button:hover{border-color:#B04A42;color:#F2B8B2}' +
+        '#pleLink button[disabled]{opacity:.6;cursor:wait}' +
+        /* the floating Navigator sits over the bottom of the phone menu */
+        '@media (max-width:900px){#pleLink{margin-bottom:88px}}';
       document.head.appendChild(st);
-      row.addEventListener('click', function () { askForCode(!!me) });
       rail.appendChild(row);
     }
     if (me && me.name) {
       row.className = 'on';
-      row.innerHTML = '<b>Linked: ' + String(me.name).replace(/[<&]/g, '') + '</b>' +
-        '<span>Your progress follows you to any device. Tap to use a different code.</span>';
+      row.innerHTML = '<div class="pl-who"><b>' + String(me.name).replace(/[<&]/g, '') + '</b>' +
+        '<span>Signed in · progress saved to your record</span></div>' +
+        '<button type="button" id="pleOut">Log out</button>';
+      row.querySelector('#pleOut').addEventListener('click', function () { logout(this) });
     } else {
       row.className = '';
-      row.innerHTML = '<b>Not linked to a record</b><span>Tap to enter your resident code.</span>';
+      row.innerHTML = '<div class="pl-who"><b>Not signed in</b><span>Enter your resident code to continue.</span></div>';
+    }
+  }
+
+  /* Log out: save what has not reached the server yet, then take this
+   * resident's work off the device. Everything under the app's prefix is a
+   * mirror of their record, so it comes back in full when they sign in
+   * again, here or anywhere. Device settings outside the prefix stay. */
+  function logout(btn) {
+    if (!window.confirm('Log out of I.M. Handy?\n\nYour progress is saved to your record and comes back when you sign in again.')) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving…' }
+    flushNow().then(finish, function () {
+      if (window.confirm('Your latest changes could not be saved (no connection).\n\nLog out anyway? Anything not yet saved on this device will be lost.')) finish();
+      else if (btn) { btn.disabled = false; btn.textContent = 'Log out' }
+    });
+    function finish() {
+      clearTimeout(poll); me = null; dirty = {};
+      var gone = [];
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(PREFIX) === 0) gone.push(k) } } catch (e) {}
+      gone.forEach(lsDel);
+      lsDel(K_CODE); lsDel(K_WHO); lsDel(K_SINCE);
+      try { sessionStorage.clear() } catch (e) {}
+      location.replace(location.pathname + location.search);   /* a clean start, at the sign-in screen */
     }
   }
 
@@ -273,6 +312,7 @@
       lsDel(K_CODE); lsSet(K_WHO, ''); lsSet(K_SINCE, '0');
       me = null; clearTimeout(poll); paintLink(); askForCode(false);
     },
+    logout: function () { logout(null) },
     api: api
   };
 
