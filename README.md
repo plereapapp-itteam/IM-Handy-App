@@ -7,6 +7,7 @@ One Worker, two apps, one D1 database.
 | `/` | I.M. Handy | residents — open, enrol with a code |
 | `/guild/` | Trainer's Guild | trainers — Cloudflare Access + file password |
 | `/api/*` | the Worker | residents by code, trainers by Access |
+| `/api/feedback` | the Worker | open to anyone: the Code Room suggestion box |
 
 ## Layout
 
@@ -24,13 +25,48 @@ One Worker, two apps, one D1 database.
 ## First-time setup
 
     npm i -D wrangler
+    npx wrangler login
     npx wrangler d1 create ple-reap          # paste database_id into wrangler.toml
     npx wrangler d1 execute ple-reap --remote --file=./schema.sql
     npx wrangler deploy
 
+`schema.sql` is written with `CREATE TABLE IF NOT EXISTS`, so running it
+again on an existing database adds what is missing and leaves the rest
+alone. Run it after any update that adds a table.
+
 Then in the dashboard: **Workers & Pages → ple-reap → Settings → Domains**
 add your hostname, and under **Zero Trust → Access** add a self-hosted
 application covering the path `guild` plus `api/t` on that hostname.
+
+## Feedback mail
+
+The Code Room's suggestion box posts to `/api/feedback`. The Worker writes
+the row to the `feedback` table first, then asks Cloudflare to mail it.
+The row is written first on purpose: mail can fail for reasons outside
+this Worker, and a suggestion that reached D1 is not lost when it does.
+The reply says which of the two happened, so the page never tells anyone
+an email was sent when it was not.
+
+Cloudflare delivers **free** to an address verified as a destination in
+your own Email Routing, on the Workers Free plan. Any other recipient
+needs a paid plan. So before this sends anything:
+
+**Email → Email Routing → Destination addresses** — add
+`contactus@ple-reap.site` and click the link in the confirmation mail.
+
+Until that is done, feedback still lands in D1 and you read it with:
+
+    npx wrangler d1 execute ple-reap --remote \
+      --command="SELECT created_at, sender, body FROM feedback ORDER BY id DESC LIMIT 20"
+
+To send from a different address, change `FEEDBACK_TO` in `wrangler.toml`
+and the `destination_address` on the `[[send_email]]` binding, and verify
+that address too.
+
+The single-file build has no Worker behind it, so there the Submit button
+hands the message to the reader's mail app instead. That is not a
+fallback that can be removed: a page with no server cannot put a message
+in anyone's inbox by itself.
 
 ## Deploying from GitHub
 

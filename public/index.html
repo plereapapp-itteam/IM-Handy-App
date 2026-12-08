@@ -26491,6 +26491,33 @@ var DEMO=window.PLE27OXDEMO||null;
 render();
 })();
 </script>
+<style>/* touch-targets-v1 */
+/* decoration, not controls: see the note in the patch that added this */
+.orbit button{pointer-events:none}
+@media (pointer: coarse){
+  /* a 6px track cannot be grabbed; the thumb grows with it */
+  .cf-vol{height:14px!important}
+  .cf-vol::-webkit-slider-thumb{width:22px;height:22px}
+  .cf-vol::-moz-range-thumb{width:22px;height:22px}
+  .cf-bar .cf-x{width:34px;height:34px;font-size:18px;top:2px;right:2px}
+}
+</style>
+<script>/* touch-targets-v1 */
+/* The dots are written by the cover's own script, so this runs after it
+   and again a moment later in case the orbit is drawn late. */
+(function(){
+ function inert(){
+  var d=document.querySelectorAll('.orbit button'),i;
+  for(i=0;i<d.length;i++){
+   d[i].setAttribute('tabindex','-1');
+   d[i].setAttribute('aria-hidden','true');
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inert);
+ else inert();
+ setTimeout(inert,1500); setTimeout(inert,4000);
+})();
+</script>
 <script src="/sync.js" defer></script>
 </body>
 </html>
