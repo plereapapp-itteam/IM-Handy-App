@@ -6450,37 +6450,11 @@ html.calm .bp-intro,html.calm .bp-intro::before{animation:none}
  background:#F59E0B;color:#2A1A00;border-radius:999px;padding:3px 9px}
 .cr-beta p{margin:0 0 9px;line-height:1.6;font-size:14.3px}
 .cr-beta p:last-of-type{margin-bottom:0}
-.cr-beta .crb-acts{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-.crb-btn{border:1px solid #A16207;background:#3A2A0C;color:#F3E6CE;
- border-radius:10px;padding:8px 14px;font-weight:650;font-size:13.5px;cursor:pointer;font-family:inherit}
-.crb-btn:hover{background:#4C370F}
-.crb-btn.go{background:#F59E0B;color:#2A1A00;border-color:#F59E0B;font-weight:750}
-.crb-btn.go:hover{filter:brightness(1.07)}
-.crb-btn[disabled]{opacity:.55;cursor:not-allowed}
-.cr-sug{margin-top:14px;border-top:1px solid #6B5220;padding-top:14px}
-.cr-sug label{display:block;font-size:12px;letter-spacing:.5px;text-transform:uppercase;
- font-weight:750;opacity:.75;margin:0 0 5px}
-.cr-sug textarea,.cr-sug input{width:100%;box-sizing:border-box;font-family:inherit;font-size:14.3px;
- border-radius:10px;padding:11px 13px;border:1px solid #6B5220;
- background:#15100A;color:#F6EEDD;outline:none}
-.cr-sug textarea::placeholder,.cr-sug input::placeholder{color:#9B8B6F}
-.cr-sug textarea{min-height:124px;resize:vertical;line-height:1.55}
-.cr-sug textarea:focus,.cr-sug input:focus{border-color:#F59E0B}
-.cr-sug .crb-row{margin-bottom:11px}
-.cr-sug .crb-count{font-size:11.5px;float:right;font-weight:600;background:none;border:0;padding:0;border-radius:0;color:inherit;opacity:.65}
-.cr-say{margin-top:11px;border-radius:10px;padding:11px 13px;font-size:13.6px;line-height:1.55;
- border:1px solid #6B5220;background:#15100A;color:#F6EEDD}
-.cr-say.ok{border-color:#15803D;background:#0D2A17;color:#C9F2D8}
-.cr-say.no{border-color:#B91C1C;background:#2B0F0F;color:#FBD5D5}
+.cr-beta .crb-mail{margin-top:11px;padding-top:10px;border-top:1px solid #6B5220;font-size:13.4px;opacity:.85;overflow-wrap:anywhere}
+.cr-beta .crb-mail b{font-weight:650;color:#FBBF24}
 html.light .cr-beta{background:#FFF8E8;border-color:#D9A441;color:#3A2A08}
-html.light .cr-sug{border-top-color:#E4C98A}
-html.light .cr-sug textarea,html.light .cr-sug input{background:#fff;border-color:#D9A441;color:#2A1F08}
-html.light .cr-sug textarea::placeholder,html.light .cr-sug input::placeholder{color:#8A7A52}
-html.light .crb-btn{background:#FBEAC2;border-color:#D9A441;color:#3A2A08}
-html.light .crb-btn:hover{background:#F6DDA2}
-html.light .cr-say{background:#fff;border-color:#D9A441;color:#3A2A08}
-html.light .cr-say.ok{background:#E9F8EE;border-color:#15803D;color:#14532D}
-html.light .cr-say.no{background:#FDECEC;border-color:#B91C1C;color:#7F1D1D}
+html.light .cr-beta .crb-mail{border-top-color:#E4C98A}
+html.light .cr-beta .crb-mail b{color:#B45309}
 </style>
 <!-- cr-beta-panel -->
 <div class="cr-beta">
@@ -6492,112 +6466,11 @@ html.light .cr-say.no{background:#FDECEC;border-color:#B91C1C;color:#7F1D1D}
      than after it is set.</p>
   <p>Your progress is saved as usual, and nothing you do here is lost when the plate is
      updated.</p>
-  <div class="crb-acts">
-    <button type="button" class="crb-btn" id="crSugTab">Suggestions and comments</button>
-  </div>
-  <div class="cr-sug" id="crSugPanel" hidden>
-    <div class="crb-row">
-      <label for="crSugMsg">What would you like to tell us?<span class="crb-count" id="crSugN">0</span></label>
-      <textarea id="crSugMsg" maxlength="4000"
-        placeholder="Anything at all — a case that did not behave as you expected, a result that looked wrong, something that was confusing, or an idea for what to add next."></textarea>
-    </div>
-    <div class="crb-row">
-      <label for="crSugFrom">Your name or email <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional, only if you want a reply)</span></label>
-      <input id="crSugFrom" maxlength="200" placeholder="Optional">
-    </div>
-    <div class="crb-acts">
-      <button type="button" class="crb-btn go" id="crSugSend">Submit</button>
-      <button type="button" class="crb-btn" id="crSugCopy">Copy</button>
-      <button type="button" class="crb-btn" id="crSugClose">Close</button>
-    </div>
-    <div class="cr-say" id="crSugSay" hidden></div>
-  </div>
+  <div class="crb-mail">Email us at <b>contactus@ple-reap.site</b></div>
 </div>
-<div class="card cr-card">
+      <div class="card cr-card">
         <div id="crMount" class="cr-mount"><p class="tx-empty">Opening the Code Room…</p></div>
       </div>
-<script>/* cr-beta-panel */
-(function(){
- var TO='contactus@ple-reap.site', KEY='imlbuild26.crFeedbackDraft';
- var tab=document.getElementById('crSugTab'), panel=document.getElementById('crSugPanel');
- if(!tab||!panel)return;
- var msg=document.getElementById('crSugMsg'), who=document.getElementById('crSugFrom'),
-     send=document.getElementById('crSugSend'), copy=document.getElementById('crSugCopy'),
-     shut=document.getElementById('crSugClose'), say=document.getElementById('crSugSay'),
-     num=document.getElementById('crSugN');
-
- try{var d=JSON.parse(localStorage.getItem(KEY)||'null');
-   if(d){msg.value=d.m||'';who.value=d.f||''}}catch(e){}
- function keep(){try{localStorage.setItem(KEY,JSON.stringify({m:msg.value,f:who.value}))}catch(e){}}
- function count(){num.textContent=msg.value.length}
- msg.addEventListener('input',function(){count();keep()});
- who.addEventListener('input',keep);
- count();
-
- function tell(text,kind){ say.hidden=false; say.textContent=text;
-   say.className='cr-say'+(kind?' '+kind:''); }
-
- tab.onclick=function(){ panel.hidden=!panel.hidden;
-   tab.textContent=panel.hidden?'Suggestions and comments':'Hide the suggestion box';
-   if(!panel.hidden)msg.focus(); };
- shut.onclick=function(){ panel.hidden=true; tab.textContent='Suggestions and comments'; };
-
- function body(){
-   var t=msg.value.trim();
-   return t+'\n\n--\nCode Room (BETA Stage) \u00b7 I.M. Handy'+
-     (who.value.trim()?'\nFrom: '+who.value.trim():'')+
-     '\n'+new Date().toLocaleString();
- }
- function mailto(){
-   return 'mailto:'+TO+'?subject='+encodeURIComponent('Code Room suggestion')+
-          '&body='+encodeURIComponent(body());
- }
-
- copy.onclick=function(){
-   var t=TO+'\n\n'+body();
-   function done(){tell('Copied. Paste it into an email to '+TO+'.','ok')}
-   if(navigator.clipboard&&navigator.clipboard.writeText){
-     navigator.clipboard.writeText(t).then(done,function(){fallback(t,done)});
-   } else fallback(t,done);
- };
- function fallback(t,done){
-   var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';
-   document.body.appendChild(a);a.select();
-   try{document.execCommand('copy');done()}catch(e){tell('Could not copy here. Select the text and copy it by hand.','no')}
-   document.body.removeChild(a);
- }
-
- send.onclick=function(){
-   var t=msg.value.trim();
-   if(t.length<4){tell('Write a little more first.','no');msg.focus();return}
-   send.disabled=true; tell('Sending\u2026');
-   /* Only a hosted copy has a Worker behind it. The single file falls
-      through to the mail app, which is the only way a page with no
-      server can put a message in front of anyone. */
-   var ctrl=('AbortController' in window)?new AbortController():null;
-   var timer=ctrl?setTimeout(function(){ctrl.abort()},6000):null;
-   fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},
-     body:JSON.stringify({message:t,from:who.value.trim(),where:'Code Room (BETA Stage)'}),
-     signal:ctrl?ctrl.signal:undefined})
-   .then(function(r){ if(timer)clearTimeout(timer);
-     if(!r.ok)throw new Error('http '+r.status); return r.json() })
-   .then(function(j){
-     if(j&&j.emailed){ tell('Sent. Thank you \u2014 this went straight to the team.','ok'); clear() }
-     else if(j&&j.stored){ tell('Saved for the team. Thank you.','ok'); clear() }
-     else throw new Error('unexpected reply');
-   })
-   .catch(function(){ if(timer)clearTimeout(timer);
-     tell('Opening your email app with the message ready to send to '+TO+
-          '. If nothing opens, use Copy and paste it into an email.','');
-     try{window.location.href=mailto()}catch(e){}
-     send.disabled=false;
-   });
- };
- function clear(){ msg.value='';who.value='';count();
-   try{localStorage.removeItem(KEY)}catch(e){} send.disabled=false; }
-})();
-</script>
-
     </section>
     <!-- V · CALCULATORS -->
     <section class="plate" data-id="calcs" data-c="#0E7490" data-e="🧮" data-n="XI.4" data-t="Calculators" hidden>

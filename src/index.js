@@ -447,62 +447,6 @@ async function trainerApi(req, env, path, url) {
   return bad('No such route.', 404);
 }
 
-/* ------------------------------------------------------------- feedback */
-/* Open to anyone using the app: a resident with a suggestion has no reason
-   to have a code, and asking for one would cost us the feedback.
- *
- * The row is written before the mail is attempted. Mail can fail for
- * reasons outside this Worker — an unverified destination, a binding that
- * is not configured yet — and a suggestion that reached D1 is not lost
- * when that happens. The reply says which of the two actually happened,
- * so the page never claims an email was sent when it was not.
- *
- * Cloudflare delivers free to a verified destination address on your own
- * account; any other recipient needs a paid plan. FEEDBACK_TO must
- * therefore stay an address verified in Email Routing. */
-const FEEDBACK_MAX = 4000;
-
-async function feedback(req, env) {
-  if (req.method !== 'POST') return bad('POST only.', 405);
-
-  const b = await req.json().catch(() => null);
-  if (!b) return bad('Could not read that.');
-
-  const message = String(b.message || '').trim().slice(0, FEEDBACK_MAX);
-  if (message.length < 4) return bad('Write a little more and send it again.');
-
-  const from = String(b.from || '').trim().slice(0, 200);
-  const where = String(b.where || 'Code Room').trim().slice(0, 80);
-  const agent = String(req.headers.get('user-agent') || '').slice(0, 300);
-  const ip = req.headers.get('cf-connecting-ip') || '';
-
-  await env.DB.prepare(
-    `INSERT INTO feedback (created_at, area, sender, body, agent, ip)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).bind(now(), where, from, message, agent, ip).run();
-
-  if (!env.SEND_EMAIL || !env.FEEDBACK_TO) {
-    return json({ ok: true, stored: true, emailed: false,
-                  note: 'Saved. Email delivery is not configured on this deployment.' });
-  }
-
-  try {
-    await env.SEND_EMAIL.send({
-      to: [{ email: env.FEEDBACK_TO }],
-      from: { email: env.FEEDBACK_FROM || env.FEEDBACK_TO, name: 'I.M. Handy feedback' },
-      subject: 'Suggestion from ' + where + (from ? ' — ' + from : ''),
-      text: message + '\n\n--\n' + where +
-            (from ? '\nFrom: ' + from : '\nNo contact details given') +
-            '\n' + new Date().toISOString() + '\n' + agent,
-    });
-    return json({ ok: true, stored: true, emailed: true });
-  } catch (e) {
-    console.error('feedback mail', e && e.message || e);
-    return json({ ok: true, stored: true, emailed: false,
-                  note: 'Saved, but the email could not be sent from here.' });
-  }
-}
-
 /* ---------------------------------------------------------------- entry */
 
 export default {
@@ -520,7 +464,6 @@ export default {
         const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM residents').first();
         return json({ ok: true, residents: r ? r.n : 0 });
       }
-      if (path === '/api/feedback') return await feedback(req, env);
       return path.startsWith('/api/t/')
         ? await trainerApi(req, env, path, url)
         : await residentApi(req, env, path, url);

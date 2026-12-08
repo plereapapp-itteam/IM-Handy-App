@@ -49,19 +49,7 @@ const ASSETS = {
 };
 
 const worker = (await import(join(ROOT, 'src/index.js'))).default;
-/* A stand-in for the Cloudflare send_email binding, so the feedback route
-   can be exercised end to end without actually mailing anyone. Set
-   MAIL_FAILS=1 to check the Worker still reports stored-but-not-emailed. */
-const sent = [];
-const SEND_EMAIL = {
-  async send(m) {
-    if (process.env.MAIL_FAILS === '1') throw new Error('simulated mail failure');
-    sent.push(m); console.log('[mail]', m.to[0].email, '|', m.subject);
-  },
-};
-const env = { DB, ASSETS, DEV_TRAINER: '1', SEND_EMAIL,
-  FEEDBACK_TO: 'contactus@ple-reap.site', FEEDBACK_FROM: 'noreply@ple-reap.site' };
-if (process.env.NO_MAIL === '1') { delete env.SEND_EMAIL }
+const env = { DB, ASSETS, DEV_TRAINER: '1' };
 
 createServer(async (rq, rs) => {
   const chunks = []; for await (const c of rq) chunks.push(c);

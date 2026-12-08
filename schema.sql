@@ -152,19 +152,3 @@ CREATE TABLE IF NOT EXISTS paper_answers (
   FOREIGN KEY (paper_id, resident_id)
     REFERENCES paper_assign(paper_id, resident_id) ON DELETE CASCADE
 );
-
-/* Comments and suggestions from inside the apps. Open to anyone using
-   them, so no resident_id: a suggestion is worth more than knowing who
-   sent it, and the sender can leave contact details if they want a reply.
-   The row is written before the email is attempted, so a suggestion
-   survives a mail failure. */
-CREATE TABLE IF NOT EXISTS feedback (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  created_at INTEGER NOT NULL,
-  area       TEXT    NOT NULL DEFAULT 'Code Room',
-  sender     TEXT,
-  body       TEXT    NOT NULL,
-  agent      TEXT,
-  ip         TEXT
-);
-CREATE INDEX IF NOT EXISTS feedback_at ON feedback (created_at DESC);
