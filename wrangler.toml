@@ -13,7 +13,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "ple-reap"
-database_id = "1e6bd00c-3762-4a11-ab3c-6411ef533cd3"
+database_id = "PASTE_FROM_wrangler_d1_create"
 
 [observability]
 enabled = true

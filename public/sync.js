@@ -18,6 +18,7 @@
 
   function lsGet(k) { try { return localStorage.getItem(k) } catch (e) { return null } }
   function lsSet(k, v) { try { mine = true; RAW.call(localStorage, k, v) } finally { mine = false } }
+  function lsDel(k) { try { mine = true; localStorage.removeItem(k) } catch (e) {} finally { mine = false } }
 
   function code() { return (lsGet(K_CODE) || '').trim().toUpperCase() }
 
@@ -119,19 +120,33 @@
   }
 
   /* --------------------------------------------------------- the gate */
-  function askForCode() {
+  /* The app runs only with a resident code. There is no way past this
+   * screen without one the server accepts: no skip, no close, and it covers
+   * the welcome card too. `manual` is the only exception: a resident who is
+   * already linked and taps the menu box to switch codes can say "Not now"
+   * and go back to the record they already have. */
+  function askForCode(manual) {
+    if (document.getElementById('pleEnrol')) return;
     var ov = document.createElement('div');
     ov.id = 'pleEnrol';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'Enter your resident code');
     ov.innerHTML = '<div class="pe-card"><div class="pe-k">PLE REAP Medicine</div>' +
       '<h2>Enter your resident code</h2>' +
-      '<p>Your trainer issues this once. It links your work on this device to your record, ' +
-      'so your progress follows you to another phone or computer.</p>' +
+      '<p>I.M. Handy opens with the code your trainer issued. It links your work ' +
+      'to your record, so your progress follows you to another phone or computer.</p>' +
       '<form id="peF" autocomplete="off"><input id="peC" placeholder="XXXX-XXXX" spellcheck="false" ' +
-      'autocapitalize="characters"><button type="submit" id="peB">Continue</button></form>' +
-      '<div class="pe-m" id="peM"></div>' +
-      '<button class="pe-skip" id="peS">Use this device without a code</button></div>';
+      'autocapitalize="characters" aria-label="Resident code"><button type="submit" id="peB">Continue</button></form>' +
+      '<div class="pe-m" id="peM" aria-live="polite"></div>' +
+      (manual
+        ? '<button type="button" class="pe-skip" id="peS">Not now</button>'
+        : '<div class="pe-n">No code yet? Ask your trainer for one.</div>') +
+      '</div>';
     var st = document.createElement('style');
-    st.textContent = '#pleEnrol{position:fixed;inset:0;z-index:99998;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
+    st.textContent = 'html.ple-enrolling .drm-wel{display:none!important}' +
+      'html.ple-enrolling,html.ple-enrolling body{overflow:hidden!important}' +
+      '#pleEnrol{position:fixed;inset:0;z-index:100001;background:#0B0E14;display:grid;place-items:center;padding:24px}' +
       '#pleEnrol .pe-card{width:min(430px,calc(100vw - 48px));box-sizing:border-box;text-align:center;background:#141924;border:1px solid #2A3242;border-radius:18px;padding:30px 26px;color:#E8ECF4;font-family:system-ui,sans-serif}' +
       '#pleEnrol .pe-k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F2C14E}' +
       '#pleEnrol h2{margin:6px 0 10px;font-size:1.4rem}' +
@@ -139,26 +154,66 @@
       '#pleEnrol form{display:flex;gap:8px}' +
       '#pleEnrol input{flex:1;min-width:0;padding:11px 13px;border-radius:11px;border:1px solid #2A3242;background:#0B0E14;color:#E8ECF4;font:inherit;letter-spacing:.12em;text-align:center;text-transform:uppercase}' +
       '#pleEnrol button[type=submit]{padding:11px 18px;border-radius:11px;border:0;cursor:pointer;font-weight:700;background:#F2C14E;color:#0B0E14}' +
+      '#pleEnrol button[type=submit][disabled]{opacity:.6;cursor:wait}' +
       '#pleEnrol .pe-m{min-height:20px;margin-top:12px;font-size:.84rem;color:#B04A42}' +
+      '#pleEnrol .pe-n{margin-top:14px;font-size:.8rem;color:#6E7A90}' +
       '#pleEnrol .pe-skip{margin-top:16px;background:none;border:0;color:#9AA6BC;font-size:.8rem;text-decoration:underline;cursor:pointer}';
     document.head.appendChild(st); document.body.appendChild(ov);
-    var f = ov.querySelector('#peF'), c = ov.querySelector('#peC'), m = ov.querySelector('#peM');
+    document.documentElement.classList.add('ple-enrolling');
+    function shut() { ov.remove(); st.remove(); document.documentElement.classList.remove('ple-enrolling') }
+    var f = ov.querySelector('#peF'), c = ov.querySelector('#peC'), m = ov.querySelector('#peM'),
+        b = ov.querySelector('#peB');
     c.focus();
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = c.value.trim().toUpperCase();
-      if (!v) { m.textContent = 'Enter the code.'; return }
-      m.style.color = '#9AA6BC'; m.textContent = 'Checking…';
+      if (!v) { m.style.color = '#B04A42'; m.textContent = 'Enter the code.'; return }
+      m.style.color = '#9AA6BC'; m.textContent = 'Checking…'; b.disabled = true;
       api('/api/enrol', { method: 'POST', body: { code: v } }).then(function (j) {
+        var switched = code() && code() !== v;
         lsSet(K_CODE, v); lsSet(K_WHO, JSON.stringify(j.resident));
-        me = j.resident; ov.remove(); st.remove();
-        start();
-      }).catch(function (err) { m.style.color = '#B04A42'; m.textContent = err.message });
+        if (switched) lsSet(K_SINCE, '0');               /* a new record: pull all of it */
+        me = j.resident; shut(); paintLink(); start();
+      }).catch(function (err) {
+        b.disabled = false; m.style.color = '#B04A42';
+        m.textContent = err.status ? err.message : 'Could not reach the server. Check your connection and try again.';
+      });
     });
-    ov.querySelector('#peS').addEventListener('click', function () {
-      /* nothing syncs, everything still works; they can enrol later */
-      lsSet(K_CODE, ''); ov.remove(); st.remove();
-    });
+    var skip = ov.querySelector('#peS');
+    if (skip) skip.addEventListener('click', shut);
+  }
+
+  /* The menu box: who this device is linked to, and the way to change it. */
+  function paintLink() {
+    var rail = document.getElementById('rail');
+    if (!rail) return;
+    var row = document.getElementById('pleLink');
+    if (!row) {
+      row = document.createElement('button');
+      row.id = 'pleLink';
+      row.type = 'button';
+      var st = document.createElement('style');
+      st.textContent =
+        '#pleLink{display:block;width:calc(100% - 28px);margin:10px 14px 18px;padding:10px 12px;' +
+        'border-radius:11px;border:1px solid #2A3242;background:#141924;color:#E8ECF4;' +
+        'font:inherit;font-size:12.5px;text-align:left;cursor:pointer;line-height:1.45}' +
+        '#pleLink:hover{border-color:#3C4760}' +
+        '#pleLink b{display:block;font-size:12.5px;font-weight:700}' +
+        '#pleLink span{color:#9AA6BC;font-size:11.5px}' +
+        '#pleLink.on{border-color:#2F6B45}' +
+        '#pleLink.on b{color:#8FE0AC}';
+      document.head.appendChild(st);
+      row.addEventListener('click', function () { askForCode(!!me) });
+      rail.appendChild(row);
+    }
+    if (me && me.name) {
+      row.className = 'on';
+      row.innerHTML = '<b>Linked: ' + String(me.name).replace(/[<&]/g, '') + '</b>' +
+        '<span>Your progress follows you to any device. Tap to use a different code.</span>';
+    } else {
+      row.className = '';
+      row.innerHTML = '<b>Not linked to a record</b><span>Tap to enter your resident code.</span>';
+    }
   }
 
   /* How often to ask the server anything.
@@ -214,20 +269,31 @@
         .catch(function () {});
     },
     flush: flush,
-    forget: function () { lsSet(K_CODE, ''); lsSet(K_WHO, ''); lsSet(K_SINCE, '0'); me = null; clearInterval(poll); },
+    forget: function () {
+      lsDel(K_CODE); lsSet(K_WHO, ''); lsSet(K_SINCE, '0');
+      me = null; clearTimeout(poll); paintLink(); askForCode(false);
+    },
     api: api
   };
 
   function boot() {
-    if (!code()) {
-      /* a blank code means they chose to work locally; do not nag */
-      if (lsGet(K_CODE) === null) askForCode();
-      return;
-    }
+    paintLink();
+    /* No code, or the blank one older builds stored when someone chose
+       "use this device without a code": the app does not open without one. */
+    if (!code()) { lsDel(K_CODE); askForCode(false); return }
     api('/api/enrol', { method: 'POST', body: { code: code() } }).then(function (j) {
-      me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); start();
+      me = j.resident; lsSet(K_WHO, JSON.stringify(j.resident)); paintLink(); start();
     }).catch(function (e) {
-      if (e.status === 404) { lsSet(K_CODE, ''); askForCode() }   /* roster changed */
+      if (e.status === 404) {                    /* code removed or deactivated */
+        lsDel(K_CODE); lsSet(K_WHO, ''); me = null; paintLink(); askForCode(false);
+        return;
+      }
+      /* The server could not be reached. A device that was already let in
+         keeps working on what it has, and syncs when the connection is
+         back; a resident is not locked out of their notes by a bad signal. */
+      var who = null; try { who = JSON.parse(lsGet(K_WHO) || 'null') } catch (x) {}
+      if (who && who.name) { me = who; paintLink(); start() }
+      else askForCode(false);
     });
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
