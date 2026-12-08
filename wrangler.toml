@@ -10,6 +10,10 @@ binding = "ASSETS"
 # a file that does not exist.
 run_worker_first = ["/api/*"]
 
+# KEEP YOUR OWN database_id HERE.
+# This file ships with a placeholder. If you copy a fresh download over
+# your working folder you will overwrite the real id with it, and the
+# deploy fails. Recover it with:  wrangler d1 list
 [[d1_databases]]
 binding = "DB"
 database_name = "ple-reap"

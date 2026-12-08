@@ -68,11 +68,34 @@ hands the message to the reader's mail app instead. That is not a
 fallback that can be removed: a page with no server cannot put a message
 in anyone's inbox by itself.
 
+## Updating an existing deployment
+
+`wrangler.toml` is the one file that holds something only your account
+knows: the `database_id`. It ships with a placeholder, so **do not copy a
+fresh download over a working folder without putting your id back**. The
+deploy fails if you do, and the GitHub workflow now says so in as many
+words rather than letting wrangler fail obscurely.
+
+    wrangler d1 list        # the id for ple-reap, if you need it again
+
+Everything else can be replaced wholesale.
+
 ## Deploying from GitHub
 
 Either connect the repo under **Workers & Pages → ple-reap → Settings →
 Build**, or keep `.github/workflows/deploy.yml` and set two repository
 secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+The workflow uses `cloudflare/wrangler-action@v4` and pins
+`wranglerVersion: "4"`. Version 3 of the action installs wrangler 3.90.0
+by default, which is old enough to reject this `wrangler.toml` over
+`run_worker_first` and the `send_email` binding — the deploy fails with a
+bare exit code 1 while the same command works by hand, because `npx
+wrangler` locally fetches the current release.
+
+The API token needs **Workers Scripts: Edit**, **D1: Edit** and **Account
+Settings: Read**. A token with only the first deploys by hand but fails on
+the D1 binding.
 
 ## Running it locally
 

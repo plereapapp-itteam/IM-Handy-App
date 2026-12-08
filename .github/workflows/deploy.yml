@@ -7,7 +7,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: cloudflare/wrangler-action@v3
+      # wrangler's own error for a placeholder id is obscure; say it plainly
+      - name: Check wrangler.toml carries a real database_id
+        run: |
+          if grep -q 'PASTE_FROM_wrangler_d1_create' wrangler.toml; then
+            echo "::error::wrangler.toml still has the placeholder database_id."
+            echo "::error::Run 'wrangler d1 list', copy the id for ple-reap into"
+            echo "::error::wrangler.toml, commit it, and push again."
+            exit 1
+          fi
+      # @v3 of the action installs wrangler 3.90.0 when no version is given.
+      # That build predates run_worker_first and the current send_email
+      # config, so it rejects wrangler.toml before it deploys anything.
+      # @v4 defaults to wrangler v4; the pin keeps it from drifting back.
+      - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
