@@ -49,7 +49,7 @@ const ASSETS = {
 };
 
 const worker = (await import(join(ROOT, 'src/index.js'))).default;
-const env = { DB, ASSETS, DEV_TRAINER: '1' };
+const env = { DB, ASSETS, DEV_TRAINER: '1', TRAINER_PASSWORD: process.env.TRAINER_PASSWORD || 'CONTENT_KEY' };
 
 createServer(async (rq, rs) => {
   const chunks = []; for await (const c of rq) chunks.push(c);

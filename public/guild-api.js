@@ -4,15 +4,29 @@
  * resident, and what that resident is recording as they record it. Also
  * repoints the Activity Monitor at real events instead of placeholders.
  *
- * Trainer identity comes from Cloudflare Access, which sits in front of
- * /guild and /api/t/*. Nothing here sends a password or a token: the Access
- * cookie rides along with the request.
+ * Trainer identity: the password typed into the Guild's lock screen is
+ * also sent once to /api/t/login. If it matches the Worker's
+ * TRAINER_PASSWORD secret, the Worker returns a signed 12-hour token, kept
+ * for this tab only and sent as a Bearer header from then on. If the two
+ * passwords differ, the Live Exam plate asks for the trainer password on
+ * its own. (Cloudflare Access, if ever added, still works alongside.)
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;   /* offline copy stays offline */
 
   var S = { residents: [], sid: null, station: null, poll: 0, live: null };
+  var TK = 'tg.srv.v1', typed = '';
+  function token() { try { return sessionStorage.getItem(TK) || '' } catch (e) { return '' } }
+  function signIn(pw) {
+    return fetch('/api/t/login', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: pw }) })
+      .then(function (r) { return r.json().catch(function () { return {} }).then(function (j) {
+        if (!r.ok || !j.token) throw new Error(j.error || ('HTTP ' + r.status));
+        try { sessionStorage.setItem(TK, j.token) } catch (e) {}
+        return j;
+      }) });
+  }
 
   function api(path, opt) {
     opt = opt || {};
@@ -21,10 +35,12 @@
     /* only ever set in local development; in production Access supplies it */
     var dev = localStorage.getItem('tg.dev.trainer');
     if (dev) opt.headers['x-dev-trainer'] = dev;
+    if (token()) opt.headers['authorization'] = 'Bearer ' + token();
     if (opt.body && typeof opt.body !== 'string') opt.body = JSON.stringify(opt.body);
     return fetch(path, opt).then(function (r) {
       return r.json().catch(function () { return {} }).then(function (j) {
-        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        if (r.status === 401) { try { sessionStorage.removeItem(TK) } catch (e) {} }
+        if (!r.ok) throw Object.assign(new Error(j.error || ('HTTP ' + r.status)), { status: r.status });
         return j;
       });
     });
@@ -80,12 +96,16 @@
     if (!nav || document.getElementById('pl-live')) return;
     var b = document.createElement('button');
     b.setAttribute('data-plate', 'live');
-    b.innerHTML = '<span class="pe">📡</span>Live Exam';
+    b.innerHTML = '<span class="pe">📡</span>Residents & Live Exam';
     nav.appendChild(b);
 
     var pane = document.createElement('div');
     pane.className = 'ppane'; pane.id = 'pl-live';
     pane.innerHTML =
+      '<section class="card" id="tgSignCard" hidden><h2>Trainer sign-in</h2>' +
+      '<p class="lead">Enter the trainer password to issue resident codes and run stations.</p>' +
+      '<form id="tgSign" class="tg-row"><input id="tgPw" type="password" placeholder="Trainer password" autocomplete="current-password" required>' +
+      '<button type="submit">Sign in</button></form><div id="tgSignMsg" class="lead"></div></section>' +
       '<section class="card"><h2>Residents</h2>' +
       '<p class="lead">Each resident gets one code. They type it into I.M. Handy once and their work from then on arrives here against their name.</p>' +
       '<form id="tgAdd" class="tg-row"><input id="tgName" placeholder="Full name" required>' +
@@ -134,8 +154,18 @@
         }).catch(function (e) { alert(e.message) });
     });
     document.getElementById('tgAssign').addEventListener('click', assign);
+    document.getElementById('tgSign').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = document.getElementById('tgSignMsg');
+      m.textContent = 'Signing in\u2026';
+      signIn(document.getElementById('tgPw').value).then(function () {
+        document.getElementById('tgSign').reset(); m.textContent = '';
+        document.getElementById('tgSignCard').hidden = true; roster(); stationList();
+      }).catch(function (err) { m.textContent = err.message });
+    });
     roster(); stationList();
   }
+  function needSignIn(show) { var c = document.getElementById('tgSignCard'); if (c) c.hidden = !show }
 
   function roster() {
     api('/api/t/residents').then(function (j) {
@@ -150,7 +180,13 @@
       var sel = document.getElementById('tgWho');
       sel.innerHTML = S.residents.filter(function (r) { return r.active })
         .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.year ? ' · ' + h(r.year) : '') + '</option>' }).join('');
+      needSignIn(false);
     }).catch(function (e) {
+      if (e.status === 401) {
+        needSignIn(true);
+        document.getElementById('tgRoster').innerHTML = '<p class="lead">Sign in above to see and enrol residents.</p>';
+        return;
+      }
       document.getElementById('tgRoster').innerHTML = '<p class="lead">Could not reach the server: ' + h(e.message) + '</p>';
     });
   }
@@ -272,7 +308,17 @@
       if (b.dataset.plate === 'live') { roster(); stationList() }
       if (b.dataset.plate === 'mon') setTimeout(monitorFromD1, 60);
     });
-    document.addEventListener('tg-unlocked', function () { stationList() });
+    /* The lock screen's password doubles as the server sign-in: read it as
+       it is submitted, and use it once the file has actually unlocked. */
+    document.addEventListener('submit', function (e) {
+      if (e.target && e.target.id === 'tglF') { var p = document.getElementById('tglP'); typed = p ? p.value : '' }
+    }, true);
+    document.addEventListener('tg-unlocked', function () {
+      var pw = typed; typed = '';
+      stationList();
+      if (!pw || token()) { roster(); return }
+      signIn(pw).then(function () { roster(); stationList() }, function () { roster() });
+    });
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -5,8 +5,8 @@ One Worker, two apps, one D1 database.
 | Path | App | Who |
 |---|---|---|
 | `/` | I.M. Handy | residents — open, enrol with a code |
-| `/guild/` | Trainer's Guild | trainers — Cloudflare Access + file password |
-| `/api/*` | the Worker | residents by code, trainers by Access |
+| `/guild/` | Trainer's Guild | trainers — the trainer password |
+| `/api/*` | the Worker | residents by code, trainers by password |
 
 ## Layout
 
@@ -28,9 +28,22 @@ One Worker, two apps, one D1 database.
     npx wrangler d1 execute ple-reap --remote --file=./schema.sql
     npx wrangler deploy
 
-Then in the dashboard: **Workers & Pages → ple-reap → Settings → Domains**
-add your hostname, and under **Zero Trust → Access** add a self-hosted
-application covering the path `guild` plus `api/t` on that hostname.
+Then in the dashboard: **Workers & Pages → your Worker → Settings → Domains**
+add your hostname.
+
+## Trainer password
+
+Trainers sign in with one password. Set it as a secret on the Worker
+(**Settings → Variables and Secrets → Add → type Secret**), named
+`TRAINER_PASSWORD`, or from a terminal:
+
+    npx wrangler secret put TRAINER_PASSWORD
+
+Give it the same value as the password that unlocks the Guild file, and
+unlocking the Guild signs the trainer in to the server as well. If the two
+differ, the Residents & Live Exam plate asks for the trainer password
+separately. Changing the secret signs every trainer out. Cloudflare Access
+is not needed; if it is ever added, its sign-in is accepted too.
 
 ## Deploying from GitHub
 

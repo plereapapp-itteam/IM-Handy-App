@@ -3,11 +3,11 @@
  * Serves both apps as static assets and answers /api/* from D1.
  *
  * Two kinds of caller, told apart by route, not by anything they send:
- *   /api/t/*   the trainer. Behind Cloudflare Access, so the Worker reads
- *              the email Access puts on the request. Access terminates in
- *              front of the Worker, so the header cannot be forged from
- *              outside — but only for routes Access actually covers, which
- *              is why every trainer route lives under this one prefix.
+ *   /api/t/*   the trainer. Signed in with the trainer password (the
+ *              TRAINER_PASSWORD secret) through /api/t/login, which hands
+ *              back a signed session token sent as a Bearer header. If
+ *              Cloudflare Access is ever put in front of these routes, the
+ *              email Access adds is accepted as well.
  *   /api/*     the resident, identified by the code their trainer issued,
  *              sent as X-Resident-Code.
  *
@@ -34,7 +34,62 @@ function makeCode(n = 8) {
   return s.slice(0, 4) + '-' + s.slice(4);
 }
 
-function trainerOf(req, env) {
+/* ---------------------------------------------------- trainer sign-in */
+/* One password for the Guild, kept as the TRAINER_PASSWORD secret in
+ * Cloudflare (never in this file). A correct password buys a token signed
+ * with that same secret, good for 12 hours; changing the secret signs every
+ * trainer out. Comparing HMACs rather than the strings keeps the check from
+ * leaking how much of a guess was right. */
+const TOKEN_HOURS = 12;
+const enc = new TextEncoder();
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function hmac(secret, msg) {
+  const k = await crypto.subtle.importKey('raw', enc.encode('ple-reap-trainer:' + secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+async function makeToken(env, name) {
+  const body = b64u(enc.encode(JSON.stringify({ n: name, e: now() + TOKEN_HOURS * 3600e3 })));
+  return body + '.' + b64u(await hmac(env.TRAINER_PASSWORD, body));
+}
+async function tokenName(env, tok) {
+  if (!tok || !env.TRAINER_PASSWORD) return null;
+  const i = tok.indexOf('.'); if (i < 1) return null;
+  const body = tok.slice(0, i);
+  let sig; try { sig = unb64u(tok.slice(i + 1)) } catch (e) { return null }
+  if (!same(sig, await hmac(env.TRAINER_PASSWORD, body))) return null;
+  let o; try { o = JSON.parse(new TextDecoder().decode(unb64u(body))) } catch (e) { return null }
+  return o && o.e > now() ? (o.n || 'trainer') : null;
+}
+async function trainerLogin(req, env) {
+  if (req.method !== 'POST') return bad('POST only.', 405);
+  if (!env.TRAINER_PASSWORD) {
+    return bad('Trainer sign-in is not set up yet: add a TRAINER_PASSWORD secret to this Worker.', 503);
+  }
+  const b = await req.json().catch(() => ({}));
+  const pw = String(b.password || '');
+  const ok = same(await hmac(env.TRAINER_PASSWORD, 'check:' + pw),
+                  await hmac(env.TRAINER_PASSWORD, 'check:' + env.TRAINER_PASSWORD));
+  if (!ok) {
+    await new Promise((r) => setTimeout(r, 700));   /* slows guessing */
+    return bad('That is not the trainer password.', 401);
+  }
+  const name = String(b.name || '').trim().slice(0, 80) || 'Trainer';
+  return json({ token: await makeToken(env, name), name, hours: TOKEN_HOURS });
+}
+
+async function trainerOf(req, env) {
+  const auth = req.headers.get('authorization') || '';
+  if (auth.startsWith('Bearer ')) {
+    const n = await tokenName(env, auth.slice(7).trim());
+    if (n) return n;
+  }
   const email =
     req.headers.get('cf-access-authenticated-user-email') ||
     (env.DEV_TRAINER ? req.headers.get('x-dev-trainer') : null);
@@ -253,8 +308,8 @@ async function withFeed(env, s) {
 /* ------------------------------------------------------------- trainer */
 
 async function trainerApi(req, env, path, url) {
-  const who = trainerOf(req, env);
-  if (!who) return bad('This is for trainers. Sign in through Access.', 401);
+  const who = await trainerOf(req, env);
+  if (!who) return bad('Trainer sign-in needed. Enter the trainer password.', 401);
 
   /* --- roster ------------------------------------------------------ */
   if (path === '/api/t/residents' && req.method === 'GET') {
@@ -464,6 +519,7 @@ export default {
         const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM residents').first();
         return json({ ok: true, residents: r ? r.n : 0 });
       }
+      if (path === '/api/t/login') return await trainerLogin(req, env);
       return path.startsWith('/api/t/')
         ? await trainerApi(req, env, path, url)
         : await residentApi(req, env, path, url);
