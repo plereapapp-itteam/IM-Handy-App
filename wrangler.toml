@@ -21,9 +21,9 @@ enabled = true
 # Feedback mail for the Code Room suggestion box. Cloudflare delivers free
 # to an address verified as a destination in your own Email Routing; any
 # other recipient needs a paid plan, so FEEDBACK_TO must stay one of yours.
-[[send_email]]
-name = "SEND_EMAIL"
-destination_address = "contactus@ple-reap.site"
+#[[send_email]]
+#name = "SEND_EMAIL"
+#destination_address = "contactus@ple-reap.site"
 
 [vars]
 FEEDBACK_TO = "contactus@ple-reap.site"
