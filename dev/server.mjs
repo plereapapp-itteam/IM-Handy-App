@@ -7,39 +7,28 @@ import { join, extname } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const db = new DatabaseSync(process.env.DB_FILE || ':memory:');
-db.exec('PRAGMA foreign_keys = ON;');
-/* tables are created by the Worker itself on first request (src/schema.js) */
+db.exec(readFileSync(join(ROOT, 'schema.sql'), 'utf8'));
 
 /* D1 returns {results,success,meta} from all(), a row or null from first(),
    and takes bound params positionally. node:sqlite is close enough that the
    shim is this short. */
-/* counts database round trips per request (a batch is one), so tests can
-   check requests stay within D1's per-request query limit */
-let Q = 0;
 const wrap = (sql) => ({
   bind(...a) {
     const p = a.map((x) => (x === undefined ? null : x));
     return {
-      all() { Q++; return { results: db.prepare(sql).all(...p), success: true, meta: {} } },
-      first() { Q++; const r = db.prepare(sql).get(...p); return r === undefined ? null : r },
-      run() { Q++; const r = db.prepare(sql).run(...p); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } } },
+      all() { return { results: db.prepare(sql).all(...p), success: true, meta: {} } },
+      first() { const r = db.prepare(sql).get(...p); return r === undefined ? null : r },
+      run() { const r = db.prepare(sql).run(...p); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } } },
       __sql: sql, __p: p,
     };
   },
-  all() { Q++; return { results: db.prepare(sql).all(), success: true, meta: {} } },
-  first() { Q++; const r = db.prepare(sql).get(); return r === undefined ? null : r },
-  run() { Q++; const r = db.prepare(sql).run(); return { success: true, meta: { changes: r.changes } } },
+  all() { return { results: db.prepare(sql).all(), success: true, meta: {} } },
+  first() { const r = db.prepare(sql).get(); return r === undefined ? null : r },
+  run() { const r = db.prepare(sql).run(); return { success: true, meta: { changes: r.changes } } },
 });
 const DB = {
   prepare: wrap,
-  /* like D1, a batch is one round trip and all-or-nothing */
-  async batch(stmts) {
-    const q = Q; db.exec('BEGIN');
-    try {
-      const out = stmts.map((s) => (s.__sql && /^\s*(insert|update|delete|create|alter)/i.test(s.__sql) ? s.run() : s.all()));
-      db.exec('COMMIT'); Q = q + 1; return out;
-    } catch (e) { db.exec('ROLLBACK'); Q = q + 1; throw e }
-  },
+  async batch(stmts) { return stmts.map((s) => (s.__sql && /^\s*(insert|update|delete)/i.test(s.__sql) ? s.run() : s.all())) },
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -60,19 +49,30 @@ const ASSETS = {
 };
 
 const worker = (await import(join(ROOT, 'src/index.js'))).default;
-const env = { DB, ASSETS, DEV_TRAINER: '1', ADMIN_EMAILS: process.env.ADMIN_EMAILS || '', GUILD_PASSWORD: process.env.GUILD_PASSWORD || '' };
+/* A stand-in for the Cloudflare send_email binding, so the feedback route
+   can be exercised end to end without actually mailing anyone. Set
+   MAIL_FAILS=1 to check the Worker still reports stored-but-not-emailed. */
+const sent = [];
+const SEND_EMAIL = {
+  async send(m) {
+    if (process.env.MAIL_FAILS === '1') throw new Error('simulated mail failure');
+    sent.push(m); console.log('[mail]', m.to[0].email, '|', m.subject);
+  },
+};
+const env = { DB, ASSETS, DEV_TRAINER: '1', SEND_EMAIL,
+  FEEDBACK_TO: 'contactus@ple-reap.site', FEEDBACK_FROM: 'noreply@ple-reap.site' };
+if (process.env.NO_MAIL === '1') { delete env.SEND_EMAIL }
 
 createServer(async (rq, rs) => {
   const chunks = []; for await (const c of rq) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
-  const req = new Request('http://' + (rq.headers.host || 'localhost') + rq.url, {
+  const req = new Request('http://localhost' + rq.url, {
     method: rq.method, headers: rq.headers, body,
     duplex: body ? 'half' : undefined,
   });
   let res;
-  Q = 0;
   try { res = await worker.fetch(req, env, {}) }
   catch (e) { console.error(e); res = new Response('harness error: ' + e.message, { status: 500 }) }
-  rs.writeHead(res.status, { ...Object.fromEntries(res.headers), 'x-dev-queries': String(Q) });
+  rs.writeHead(res.status, Object.fromEntries(res.headers));
   rs.end(Buffer.from(await res.arrayBuffer()));
 }).listen(8790, () => console.log('harness on http://localhost:8790'));

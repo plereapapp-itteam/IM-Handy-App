@@ -1,11 +1,6 @@
-name = "im-handy-app"
+name = "ple-reap"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
-
-# Keeps the free *.workers.dev address on for testing. Trainer routes are
-# safe there too: the Worker only accepts a verified Access token.
-workers_dev = true
-preview_urls = false
 
 # Both apps are served from here: / is I.M. Handy, /guild/ is the Guild.
 [assets]
@@ -17,30 +12,19 @@ run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "im-data-base"
-database_id = "1e6bd00c-3762-4a11-ab3c-6411ef533cd3"
-
-[vars]
-# Trainers sign in on the Guild itself with email + password (no Cloudflare
-# login needed). The two Access settings below are OPTIONAL and unused unless
-# you ever put Cloudflare Access in front of the Guild; leave them as they are.
-ACCESS_TEAM_DOMAIN = "PASTE_TEAM_DOMAIN.cloudflareaccess.com"
-ACCESS_AUD = "PASTE_AUD_TAG"
-# Optional: extra administrator emails, comma-separated. Normally leave empty:
-# the administrator is created on the Guild's first-time setup screen.
-ADMIN_EMAILS = ""
-
-# REQUIRED: the Guild password, as a Secret (never in this file). It is asked
-# once on the first-time setup screen, and it lets the Guild open by itself
-# after a trainer signs in. Add it in Cloudflare:
-# im-handy-app -> Settings -> Variables and Secrets -> Add -> Type: Secret
-# Name: GUILD_PASSWORD
-
-# Optional: serve from your own domain instead of / as well as workers.dev.
-# Uncomment and change the hostname (the domain must already be on Cloudflare).
-# routes = [
-#   { pattern = "app.ple-reap.site", custom_domain = true }
-# ]
+database_name = "ple-reap"
+database_id = "PASTE_FROM_wrangler_d1_create"
 
 [observability]
 enabled = true
+
+# Feedback mail. Cloudflare delivers free to an address verified as a
+# destination in your own Email Routing; any other recipient needs a paid
+# plan, so FEEDBACK_TO must stay one of yours.
+[[send_email]]
+name = "SEND_EMAIL"
+destination_address = "contactus@ple-reap.site"
+
+[vars]
+FEEDBACK_TO = "contactus@ple-reap.site"
+FEEDBACK_FROM = "noreply@ple-reap.site"
