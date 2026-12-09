@@ -13,6 +13,10 @@
 
   var PREFIX = 'imlbuild26.';
   var K_CODE = 'ple.sync.code', K_WHO = 'ple.sync.who', K_SINCE = 'ple.sync.since';
+  /* Lesson highlights are written by the sheet inside its own frame, one key
+     per topic under HL, outside the synced prefix and past this file's
+     setItem hook. They reach the record as one bundle under HL_SAVE. */
+  var HL = 'ple27hl:', HL_SAVE = PREFIX + 'ple27hlsave';
   var RAW = Storage.prototype.setItem;                 /* unwrapped, for our own writes */
   var mine = false, dirty = {}, timer = 0, me = null, poll = 0;
 
@@ -85,8 +89,40 @@
         if (!(e.k in dirty)) lsSet(e.k, e.v);
       });
       lsSet(K_SINCE, String(j.now || Date.now()));
+      unpackHighlights();
       return j.entries ? j.entries.length : 0;
     });
+  }
+
+  /* ------------------------------------------------ highlights + Save */
+  function hlKeys() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(HL) === 0) out.push(k) } } catch (e) {}
+    return out;
+  }
+  /* Bundle this device's highlights into the synced key. Goes through the
+     hooked setItem, so the bundle is queued for the server like any write. */
+  function packHighlights() {
+    var o = {};
+    hlKeys().sort().forEach(function (k) { o[k] = lsGet(k) });
+    var v = JSON.stringify(o);
+    if (v !== lsGet(HL_SAVE)) localStorage.setItem(HL_SAVE, v);
+  }
+  /* Bring saved highlights back onto a device that does not have them (a new
+     phone, or after logging out). Topics this device already has are left
+     alone: what is on screen here is the newer copy until it is saved. */
+  function unpackHighlights() {
+    var o = null; try { o = JSON.parse(lsGet(HL_SAVE) || 'null') } catch (e) {}
+    if (!o) return;
+    Object.keys(o).forEach(function (k) { if (k.indexOf(HL) === 0 && lsGet(k) === null && o[k]) lsSet(k, o[k]) });
+  }
+  /* The Save buttons: everything to the record now. Resolves with the time
+     it reached the server; rejects when it could not (offline), in which
+     case the queue keeps it and sends it once the connection is back. */
+  function saveNow() {
+    if (!me) return Promise.reject(new Error('not signed in'));
+    packHighlights();
+    return flushNow().then(function () { return Date.now() });
   }
 
   /* ------------------------------------------------ the OSCE live link */
@@ -240,6 +276,7 @@
   function logout(btn) {
     if (!window.confirm('Log out of I.M. Handy?\n\nYour progress is saved to your record and comes back when you sign in again.')) return;
     if (btn) { btn.disabled = true; btn.textContent = 'Saving…' }
+    try { packHighlights() } catch (e) {}
     flushNow().then(finish, function () {
       if (window.confirm('Your latest changes could not be saved (no connection).\n\nLog out anyway? Anything not yet saved on this device will be lost.')) finish();
       else if (btn) { btn.disabled = false; btn.textContent = 'Log out' }
@@ -248,7 +285,7 @@
       clearTimeout(poll); me = null; dirty = {};
       var gone = [];
       try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(PREFIX) === 0) gone.push(k) } } catch (e) {}
-      gone.forEach(lsDel);
+      gone.forEach(lsDel); hlKeys().forEach(lsDel);
       lsDel(K_CODE); lsDel(K_WHO); lsDel(K_SINCE);
       try { sessionStorage.clear() } catch (e) {}
       location.replace(location.pathname + location.search);   /* a clean start, at the sign-in screen */
@@ -313,6 +350,7 @@
       me = null; clearTimeout(poll); paintLink(); askForCode(false);
     },
     logout: function () { logout(null) },
+    save: saveNow,
     api: api
   };
 
