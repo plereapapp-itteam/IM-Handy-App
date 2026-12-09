@@ -8054,7 +8054,11 @@ BP.forEach(function(sb,i){var b=document.createElement('button'); b.type='button
 function send(k,o){var f=frames[k]; if(f&&f.contentWindow){o.ple27=1; try{f.contentWindow.postMessage(o,'*')}catch(e){}}}
 function mkFrame(sb){ if(frames[sb.k])return frames[sb.k];
   var f=document.createElement('iframe'); f.title=sb.n+' Modular Sheet'; f.setAttribute('scrolling','no'); f.style.height='600px'; f.hidden=BP[cur].k!==sb.k; frames[sb.k]=f; frameBox.appendChild(f);
-  ple27txt('sheet-'+sb.k).then(function(t){f.srcdoc=t.split('<@@').join('<').split('@@LOGO@@').join(txt('sheet-logo')).replace('@@SKIN@@',function(){return txt('sheet-skin')}).replace('@@CHILD@@',function(){return txt('sheet-child')})},
+  /* the logo, skin and child script are payload files too: read through
+     ple27txt like the sheet itself, never straight off the (empty) tag, or
+     the sheet opens without the script that sizes this frame and the
+     lesson is cut off at 600px with nothing to scroll */
+  Promise.all([ple27txt('sheet-'+sb.k),ple27txt('sheet-logo'),ple27txt('sheet-skin'),ple27txt('sheet-child')]).then(function(a){f.srcdoc=a[0].split('<@@').join('<').split('@@LOGO@@').join(a[1]).replace('@@SKIN@@',function(){return a[2]}).replace('@@CHILD@@',function(){return a[3]})},
     function(){f.remove(); delete frames[sb.k]; var l=$('#bpLoad'); l.hidden=false; l.textContent='This sheet could not be opened in this browser. Please update your browser and try again.'});
   return f}
 function showSheet(){var sb=BP[cur]; Object.keys(frames).forEach(function(k){frames[k].hidden=k!==sb.k});
@@ -12170,6 +12174,42 @@ document.addEventListener('plate',function(){setTimeout(check,30)});document.add
 paint();window.PLE_FS={enter:enter,exit:exit,toggle:toggle};
 })();
 
+
+
+/* ----- Lessons: a lesson-only full screen, from the lesson's own bar -----
+   Uses the reading mode above (side menu and top bar away, the browser's own
+   full screen where it allows it) and also clears the plate's intro, guide
+   and unit list, so the screen is the lesson and nothing else. Esc, the
+   Exit button, the browser leaving full screen or a move to another plate
+   all bring the plate back as it was. */
+(function(){
+  var sec=document.querySelector('section.plate[data-id="blueprint"]'), bar=document.querySelector('#bpSheet .bp-bar'), panel=document.getElementById('bpPanel');
+  if(!sec||!bar||!panel||!window.PLE_FS)return;
+  var st=document.createElement('style');st.textContent=
+    '#bpSheet .bp-bar{grid-template-columns:auto minmax(0,1fr) auto auto}'+
+    '.bp-fs{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}'+
+    '.bp-fs .i{font-size:1.05rem;line-height:1}'+
+    'html.bp-focus .bp-fs{background:#0E7C6B;border-color:#0E7C6B;color:#fff}'+
+    'html.bp-focus section.plate[data-id="blueprint"] > :not(#bpPanel){display:none!important}'+
+    'html.bp-focus #bpPanel{scroll-margin-top:0}'+
+    '@media (max-width:560px){.bp-fs .t{display:none}.bp-fs{padding-inline:10px}}';
+  document.head.appendChild(st);
+  var root=document.documentElement;
+  var b=document.createElement('button');b.type='button';b.className='btn ghost sm bp-fs';b.id='bpFs';
+  bar.appendChild(b);
+  function on(){return root.classList.contains('bp-focus')}
+  function paint(){var o=on();b.innerHTML=o?'<span class="i">⤡</span><span class="t">Exit full screen</span>':'<span class="i">⛶</span><span class="t">Full screen</span>';
+    b.setAttribute('aria-pressed',o);b.title=o?'Exit full screen (Esc)':'Read this lesson full screen';b.setAttribute('aria-label',o?'Exit full screen':'Full screen')}
+  function enter(){root.classList.add('bp-focus');if(!root.classList.contains('reading'))PLE_FS.enter();paint();
+    setTimeout(function(){panel.scrollIntoView({block:'start'})},60)}
+  function leave(){if(!on())return;root.classList.remove('bp-focus');paint();if(root.classList.contains('reading'))PLE_FS.exit();
+    setTimeout(function(){panel.scrollIntoView({block:'start'})},60)}
+  b.addEventListener('click',function(){on()?leave():enter()});
+  /* reading mode ended some other way (Esc, the top Exit button, the
+     browser, another plate): drop the lesson-only view with it */
+  new MutationObserver(function(){if(on()&&!root.classList.contains('reading')){root.classList.remove('bp-focus');paint()}}).observe(root,{attributes:true,attributeFilter:['class']});
+  paint();
+})();
 </script>
 <script>
 (function(){var LV=[{"n": "Remembering", "e": "📌", "c": "#7E22CE", "v": "recall, name, list, define, identify", "d": "Retrieving a fact exactly as it was learned. The item has one right answer that you either know or do not; reasoning does not help much.", "t": "Recognize the term, the number, the site or the drug of choice the moment you read the stem.", "q": "Which nerve supplies the deltoid muscle?", "o": ["Radial nerve", "Axillary nerve", "Musculocutaneous nerve", "Suprascapular nerve"], "a": 1, "w": "You only need to retrieve one stored fact: the axillary nerve (C5–C6) supplies the deltoid and teres minor."}, {"n": "Understanding", "e": "💡", "c": "#1D4ED8", "v": "explain, classify, compare, summarize, interpret", "d": "Explaining why or how something happens. You show that you grasp the mechanism, not just the name.", "t": "Ask yourself “why?” for every fact you learn, and practice explaining a mechanism in one sentence.", "q": "Why does a patient with nephrotic syndrome develop generalized edema?", "o": ["Raised capillary hydrostatic pressure from heart failure", "Low plasma oncotic pressure from loss of albumin in the urine", "Lymphatic obstruction by enlarged nodes", "Increased capillary permeability from inflammation"], "a": 1, "w": "The item asks for a mechanism. Heavy proteinuria lowers serum albumin, so plasma oncotic pressure falls and fluid shifts into the interstitium."}, {"n": "Applying", "e": "🛠️", "c": "#D9541E", "v": "calculate, use, solve, demonstrate, carry out", "d": "Using a rule, formula or procedure in a new, concrete situation. The stem usually gives numbers or a patient and asks you to do something with them.", "t": "Drill formulas and protocols on real numbers until the steps are automatic.", "q": "A 4-year-old child who weighs 16 kg needs maintenance IV fluids. Using the 4-2-1 rule, what is the hourly rate?", "o": ["40 mL/hour", "52 mL/hour", "64 mL/hour", "80 mL/hour"], "a": 1, "w": "You apply a rule to new data: 4 mL/kg/h for the first 10 kg (40 mL) plus 2 mL/kg/h for the next 6 kg (12 mL) gives 52 mL/hour."}, {"n": "Analyzing", "e": "🔍", "c": "#15803D", "v": "differentiate, interpret data, organize, attribute, deduce", "d": "Breaking information into parts and seeing how they relate: reading laboratory results, separating a primary disorder from compensation, finding the lesion from the signs.", "t": "Work through data sets such as ABGs, ECGs and laboratory panels step by step, and say what each value tells you.", "q": "A patient in diabetic ketoacidosis has pH 7.30, PaCO₂ 30 mmHg and HCO₃⁻ 14 mEq/L. What is the acid–base disorder?", "o": ["Metabolic acidosis with appropriate respiratory compensation", "Metabolic acidosis with a concomitant respiratory acidosis", "Primary respiratory alkalosis with metabolic compensation", "Metabolic acidosis with a concomitant respiratory alkalosis"], "a": 0, "w": "You must take the values apart: low pH and low HCO₃⁻ mean a primary metabolic acidosis; Winter’s formula predicts PaCO₂ = 1.5(14) + 8 = 29 ± 2, and 30 falls within it, so compensation is appropriate."}, {"n": "Evaluating", "e": "⚖️", "c": "#B7791F", "v": "judge, choose the best, justify, prioritize, appraise", "d": "Judging between options that may all be reasonable and choosing the best one for this patient, setting or evidence. These are the “most appropriate next step” and “best management” items.", "t": "Learn the criteria behind each choice (time windows, contraindications, levels of evidence), not just the list of treatments.", "q": "A 62-year-old man arrives 90 minutes after the onset of chest pain with ST elevation in V1–V4. The hospital can open the artery by PCI within 90 minutes of arrival. What is the best reperfusion strategy?", "o": ["Fibrinolysis with streptokinase in the emergency room", "Primary percutaneous coronary intervention", "Aspirin and heparin, then observe for 24 hours", "Elective coronary angiography after 72 hours"], "a": 1, "w": "Several options are real treatments; you must judge which is best. When PCI is available within the recommended time, primary PCI is preferred over fibrinolysis."}, {"n": "Creating", "e": "🧩", "c": "#BE185D", "v": "design, plan, construct, propose, put together", "d": "Putting elements together into a new whole: a management plan, a program or a study design. In a multiple choice paper it appears as choosing the plan that combines the right parts.", "t": "Practice building plans: a program for a barangay, a work-up for a patient, a protocol for a study.", "q": "A municipal health officer must design a program to reduce neonatal deaths in a town where most births happen at home. Which plan puts the right parts together?", "o": ["Give vitamin A to all preschool children twice a year", "Train traditional birth attendants to deliver at home with clean delivery kits", "Promote facility-based delivery by skilled birth attendants, with birth plans at prenatal visits, essential intrapartum and newborn care, and postnatal visits within 48 hours", "Build a neonatal intensive care unit at the provincial hospital"], "a": 2, "w": "You are asked to assemble a program. Only the third option combines prevention before, during and after birth, in line with the facility-based delivery and essential newborn care policies of the DOH."}], SO=[["What is the most common site of an ectopic pregnancy?", 0, "A single fact to recall: the ampulla of the fallopian tube."], ["Why does low-dose aspirin keep platelets from aggregating for their whole life span?", 1, "It asks for a mechanism: aspirin acetylates COX-1 irreversibly, and platelets have no nucleus to make new enzyme."], ["A 70-kg man has 30% total body surface area burns. Using the Parkland formula, how much fluid should he receive in the first 8 hours?", 2, "A formula applied to new numbers: 4 × 70 × 30 = 8,400 mL a day, half of it (4,200 mL) in the first 8 hours."], ["A euvolemic patient has serum sodium 124 mEq/L, low serum osmolality and a urine osmolality of 450 mOsm/kg. What is the most likely cause?", 3, "You must interpret three results together to reach SIADH."], ["In a rural health unit without a laboratory, which cervical cancer screening approach is most appropriate?", 4, "Several tests are valid; you judge which fits the setting best (visual inspection with acetic acid, VIA)."], ["Which combination of steps best makes up a contact-tracing plan for a new tuberculosis case in a crowded household?", 5, "You choose the plan that assembles the right parts: screen all contacts, test, treat, and give preventive therapy to those eligible."]], cur=0, lad=document.getElementById('cgLadder'), pane=document.getElementById('cgPane'), so=document.getElementById('cgSort'), got={};
