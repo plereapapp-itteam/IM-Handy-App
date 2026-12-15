@@ -465,3 +465,34 @@ html body .ix-check .ix-row button .cp-i{
 .imh-more:hover{
   background:color-mix(in srgb, var(--pc,#1F5FAE) 12%, transparent)!important;
 }
+
+/* numbered sub-lists: a lead-in line followed by 1, 2, 3 ... */
+ol.imh-enum{list-style:decimal!important;margin:6px 0 4px!important;padding:0 0 0 26px!important}
+ol.imh-enum>li{display:list-item!important;list-style:decimal!important;margin:0 0 6px!important;padding-left:2px!important}
+ol.imh-enum>li::before{content:none!important;display:none!important}
+article.plate .imh-disc ul.imh-pts ol.imh-enum>li::marker,ol.imh-enum>li::marker{color:var(--ink,inherit)!important;font-weight:600}
+.imh-pts>li.imh-enum-li{list-style:none!important}
+.imh-pts>li.imh-enum-li::before{content:none!important;display:none!important}
+.imh-pts>li.imh-enum-li>ol.imh-enum{margin-top:0!important;margin-left:-20px!important}
+ol.imh-enum ul.imh-sublist{list-style:disc!important;margin:4px 0 2px!important;padding:0 0 0 20px!important}
+ol.imh-enum ul.imh-sublist>li{display:list-item!important;list-style:disc!important;margin:0 0 4px!important}
+ol.imh-enum ul.imh-sublist>li::before{content:none!important;display:none!important}
+
+/* figures: ECG strips and bedside waveforms drawn into the lessons */
+.imh-fig{margin:16px 0 24px!important;padding:12px 14px!important;border:1px solid #d9d2c7!important;border-radius:12px!important;background:#fffdfa!important;color:#2b2b2b!important;box-shadow:0 1px 3px rgba(0,0,0,.06)!important;overflow:hidden}
+.imh-fig-k{font:700 11px/1 Inter,system-ui,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#8a1c1c!important;margin:0 0 8px!important}
+.imh-fig .imh-svg{display:block!important;width:100%!important;height:auto!important;margin:0 auto!important}
+.imh-fig.imh-photo img{display:block!important;width:100%!important;max-width:620px!important;height:auto!important;margin:4px auto 0!important;border-radius:10px!important;box-shadow:0 2px 10px rgba(0,0,0,.18)!important}
+.imh-fig .imh-note{display:block!important;margin-top:4px!important;font-size:12px!important;color:#6b6b6b!important;font-style:italic!important}
+.imh-figref{white-space:nowrap!important;font-size:.92em!important;font-weight:600!important;color:#8a1c1c!important}
+/* figure labels below the image, centred */
+.imh-fig{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+.imh-fig > svg,.imh-fig > img,.imh-fig > .imh-svg{order:1!important}
+.imh-fig .imh-fig-k{order:2!important;text-align:center!important;margin:12px 0 0!important}
+.imh-fig figcaption{order:3!important;text-align:center!important;max-width:640px!important;margin:6px auto 0!important}
+.imh-fig figcaption .imh-note{text-align:center!important}
+html body figure.imh-fig figcaption,html body figure.imh-fig figcaption *{text-align:center!important}
+html body figure.imh-fig figcaption{display:block!important;width:auto!important;max-width:660px!important;margin-left:auto!important;margin-right:auto!important;align-self:center!important}
+.imh-fig figcaption{margin:10px 2px 0!important;font-size:13.5px!important;line-height:1.6!important;color:#3a3a3a!important;font-style:normal!important}
+.imh-fig figcaption b{color:#141414!important}
+@media print{.imh-fig{break-inside:avoid}}

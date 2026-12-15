@@ -236,6 +236,8 @@ function core0(li) {
 }
 
 function isCore(li) {
+  /* a bullet that holds a numbered list is always a key line */
+  if (li.querySelector && li.querySelector('ol.imh-enum')) return true;
   /* an emphasised term is an author signal that this line matters --
      but only in a unit that uses emphasis selectively */
   if (useBold !== false && li.querySelector('strong,b')) return true;
@@ -379,4 +381,25 @@ try {
     }
   }).observe(document.body, { childList: true, subtree: true });
 } catch (e) {}
+})();
+
+(function(){/* chapter crossfade: the old chapter fades out on top while the new one fades in beneath, so the page is never bare */
+var RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+function vis(){var a=document.querySelectorAll('article.plate');for(var i=0;i<a.length;i++){if(a[i].style.display!=='none'&&a[i].offsetHeight>0)return a[i]}return null}
+var live=null;
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.plate-btn');if(!b||RM)return;
+ var old=vis(),tgt=b.getAttribute('data-target');if(!old||old.id===tgt)return;
+ if(live){try{live.g.remove();live.n.style.opacity='';live.n.style.transition=''}catch(x){} clearTimeout(live.t);live=null}
+ var par=old.parentNode, pos=getComputedStyle(par).position, top=old.offsetTop, left=old.offsetLeft, w=old.offsetWidth;
+ if(old.offsetParent!==par){var r=old.getBoundingClientRect(),pr=par.getBoundingClientRect();top=r.top-pr.top;left=r.left-pr.left}
+ var g=old.cloneNode(true);g.removeAttribute('id');[].forEach.call(g.querySelectorAll('[id]'),function(x){x.removeAttribute('id')});
+ g.classList.add('imh-ghost');g.setAttribute('aria-hidden','true');
+ g.style.cssText+=';position:absolute;top:'+top+'px;left:'+left+'px;width:'+w+'px;max-height:2600px;overflow:hidden;margin:0;pointer-events:none;z-index:40;opacity:1;transition:opacity .85s cubic-bezier(.4,0,.2,1)';
+ var setPos=(pos==='static');if(setPos)par.style.position='relative';
+ par.insertBefore(g,old);
+ setTimeout(function(){var n=document.getElementById(tgt);if(!n){g.remove();return}
+  n.style.transition='none';n.style.opacity='0';void n.offsetWidth;
+  n.style.transition='opacity .6s cubic-bezier(.2,0,.2,1)';n.style.opacity='1';g.style.opacity='0';
+  var t=setTimeout(function(){g.remove();n.style.transition='';n.style.opacity='';if(setPos)par.style.position='';live=null},900);
+  live={g:g,n:n,t:t}},0)},true);
 })();
