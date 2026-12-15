@@ -70,3 +70,54 @@ existing screen reacts.
 
 The examiner's material never reaches the resident's browser until it is
 released. The answer key of a paper never reaches it at all.
+
+## Student numbers
+
+Every resident gets a permanent sequential student number — `0001`, `0002`,
+… `0100`, and past `9999` it simply keeps counting. It is issued by the
+database when the account is created. There is no field to type it into,
+and nothing in the app can change it afterwards: renaming, disabling,
+re-enabling, archiving or extending an account all leave it where it is.
+
+It is **not** an access code. The access code is the secret a resident
+types into I.M. Handy once; the student number is a public roll number you
+can read out in class. They are separate columns and neither is derived
+from the other.
+
+### Updating a database that already has residents
+
+Run this **once**:
+
+```
+wrangler d1 execute ple-reap --remote --file=./migrate_student_no.sql
+```
+
+It adds the new columns, numbers the residents already enrolled in the
+order they were enrolled, and sets the sequence to continue from the
+highest number issued. Access codes, names, academic records, OSCE
+sittings, papers and activity history are not touched.
+
+Run it twice and it stops with `duplicate column name: student_no` and
+changes nothing — that error means it has already been applied. A fresh
+database does not need it; `schema.sql` already has the columns.
+
+Take a backup first if you want one:
+
+```
+wrangler d1 export ple-reap --remote --output=backup-before-student-no.sql
+```
+
+### How a number cannot be issued twice
+
+Allocation is a single `INSERT … ON CONFLICT DO UPDATE … RETURNING`
+against a `counters` row, which SQLite applies atomically, so two
+enrolments arriving in the same instant cannot read the same value. Bulk
+enrolment takes the whole block in one statement for the same reason.
+There is a `UNIQUE` index on `student_no` as a second line of defence.
+
+The counter is a stored row rather than `MAX(student_no) + 1`, because
+the rule is *continue from the highest ever issued*, not *from the
+highest still present*: deleting a resident must not hand their number to
+the next one. For the same reason a number is burned, not recycled, if
+the insert that follows it fails. Gaps in the sequence are therefore
+expected and correct.

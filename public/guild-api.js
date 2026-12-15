@@ -108,9 +108,14 @@
       '<button type="submit">Sign in</button></form><div id="tgSignMsg" class="lead"></div></section>' +
       '<section class="card"><h2>Residents</h2>' +
       '<p class="lead">Each resident gets one code. They type it into I.M. Handy once and their work from then on arrives here against their name.</p>' +
-      '<form id="tgAdd" class="tg-row"><input id="tgName" placeholder="Full name" required>' +
-      '<input id="tgYear" placeholder="R1" size="4"><input id="tgCoh" placeholder="2026-27" size="9">' +
-      '<button type="submit">Issue a code</button></form>' +
+      '<form id="tgAdd" class="tg-grid">' +
+      '<label>Full name<input id="tgName" placeholder="Juan dela Cruz" required></label>' +
+      '<label>Email address<input id="tgEmail" type="email" placeholder="name@example.com"></label>' +
+      '<label>Student number<input id="tgNo" readonly tabindex="-1" value="\u2014" ' +
+        'title="Issued automatically when the account is created. It cannot be typed or changed."></label>' +
+      '<label>Academic year<input id="tgCoh" placeholder="2026-27"></label>' +
+      '<label>Account expires<input id="tgExp" type="date"></label>' +
+      '<div class="tg-sub"><button type="submit">Issue access code</button></div></form>' +
       '<div id="tgNew"></div><div id="tgRoster" class="tg-wrap">Loading…</div></section>' +
       '<section class="card"><h2>Run a station</h2>' +
       '<div class="tg-row"><select id="tgWho"></select><select id="tgStn"></select>' +
@@ -121,6 +126,13 @@
     var css = document.createElement('style');
     css.textContent =
       '#pl-live .tg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}' +
+      '#pl-live .tg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 12px;margin:12px 0;align-items:end}' +
+      '#pl-live .tg-grid label{display:flex;flex-direction:column;gap:5px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;opacity:.75;font-weight:700}' +
+      '#pl-live .tg-grid input{width:100%;text-transform:none;letter-spacing:0;font-size:1rem;opacity:1}' +
+      '#pl-live .tg-grid #tgNo{font-weight:800;color:var(--gold);letter-spacing:.09em;cursor:default}' +
+      '#pl-live .tg-sub{display:flex;align-items:flex-end}' +
+      '#pl-live .tg-sub button{width:100%}' +
+      '#pl-live td.sno{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.06em;white-space:nowrap}' +
       '#pl-live input,#pl-live select{padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}' +
       '#pl-live button{padding:8px 14px;border-radius:9px;border:0;cursor:pointer;font-weight:700;background:var(--gold);color:#0B0E14}' +
       '#pl-live button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}' +
@@ -141,17 +153,33 @@
 
     document.getElementById('tgAdd').addEventListener('submit', function (e) {
       e.preventDefault();
+      var form = document.getElementById('tgAdd');
+      var go = form.querySelector('button[type=submit]');
+      if (go.disabled) return;                      /* a second click must not enrol twice */
+      go.disabled = true; go.textContent = 'Issuing\u2026';
+      var exp = document.getElementById('tgExp').value;
       api('/api/t/resident', { method: 'POST', body: {
         name: document.getElementById('tgName').value.trim(),
-        year: document.getElementById('tgYear').value.trim() || null,
-        cohort: document.getElementById('tgCoh').value.trim() || null } })
+        email: document.getElementById('tgEmail').value.trim() || null,
+        cohort: document.getElementById('tgCoh').value.trim() || null,
+        expires_at: exp ? Date.parse(exp + 'T23:59:59+08:00') : null } })
         .then(function (j) {
+          var r = j.resident;
           document.getElementById('tgNew').innerHTML =
-            '<div class="big-code">Give this to ' + h(j.resident.name) + '<b>' + h(j.resident.code) + '</b>' +
-            '<small>They enter it once in I.M. Handy.</small></div>';
-          document.getElementById('tgAdd').reset();
+            '<div class="big-code">Give this to ' + h(r.name) +
+            ' \u00b7 student no. ' + h(r.student_no_text) + '<b>' + h(r.code) + '</b>' +
+            '<small>They enter it once in I.M. Handy. The student number is theirs permanently and is not a sign-in.</small>' +
+            '<button type="button" id="tgCopy">Copy access code</button></div>';
+          document.getElementById('tgCopy').addEventListener('click', function () {
+            var b = this;
+            navigator.clipboard.writeText(r.code).then(function () { b.textContent = 'Copied'; },
+              function () { b.textContent = 'Copy failed \u2014 ' + r.code; });
+          });
+          form.reset();
+          showNextNo(j.next_student_no);
           roster();
-        }).catch(function (e) { alert(e.message) });
+        }).catch(function (e) { alert(e.message) })
+        .then(function () { go.disabled = false; go.textContent = 'Issue access code'; });
     });
     document.getElementById('tgAssign').addEventListener('click', assign);
     document.getElementById('tgSign').addEventListener('submit', function (e) {
@@ -165,21 +193,33 @@
     });
     roster(); stationList();
   }
+  /* The next number, shown greyed in the form. Peeked from the server so
+     two trainers with the form open both see the truth, and never taken
+     here: the number is allocated by the insert, not by this field. */
+  function showNextNo(n) {
+    var el = document.getElementById('tgNo');
+    if (!el) return;
+    if (n == null) { el.value = '\u2014'; return }
+    el.value = String(n).length < 4 ? ('000' + n).slice(-4) : String(n);
+  }
+
   function needSignIn(show) { var c = document.getElementById('tgSignCard'); if (c) c.hidden = !show }
 
   function roster() {
     api('/api/t/residents').then(function (j) {
       S.residents = j.residents || [];
+      showNextNo(j.next_student_no);
       var el = document.getElementById('tgRoster');
       if (!S.residents.length) { el.innerHTML = '<p class="lead">No residents yet. Issue the first code above.</p>'; return }
-      el.innerHTML = '<table><thead><tr><th>Name</th><th>Year</th><th>Code</th><th>Last active</th><th>OSCE</th><th>Papers</th></tr></thead><tbody>' +
+      el.innerHTML = '<table><thead><tr><th>Student no.</th><th>Name</th><th>Code</th><th>Last active</th><th>OSCE</th><th>Papers</th></tr></thead><tbody>' +
         S.residents.map(function (r) {
-          return '<tr><td>' + h(r.name) + '</td><td>' + h(r.year || '—') + '</td><td class="code">' + h(r.code) +
+          return '<tr><td class="sno">' + h(r.student_no_text || '—') + '</td><td>' + h(r.name) +
+            '</td><td class="code">' + h(r.code) +
             '</td><td>' + ago(r.last_seen) + '</td><td>' + r.n_osce + '</td><td>' + r.n_papers + '</td></tr>';
         }).join('') + '</tbody></table>';
       var sel = document.getElementById('tgWho');
       sel.innerHTML = S.residents.filter(function (r) { return r.active })
-        .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.year ? ' · ' + h(r.year) : '') + '</option>' }).join('');
+        .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.student_no_text ? ' \u00b7 ' + h(r.student_no_text) : '') + '</option>' }).join('');
       needSignIn(false);
     }).catch(function (e) {
       if (e.status === 401) {
