@@ -9,35 +9,13 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS residents (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   code        TEXT NOT NULL UNIQUE,          -- what the resident types once
-  student_no  INTEGER UNIQUE,                -- permanent, sequential, never reused
   name        TEXT NOT NULL,
-  email       TEXT,
-  year        TEXT,                          -- legacy R1/R2/R3; no longer written
-  cohort      TEXT,                          -- academic year: "2026-27"
-  institution TEXT,
-  expires_at  INTEGER,                       -- account validity, null = no expiry
-  remarks     TEXT,
+  year        TEXT,                          -- R1, R2, R3
+  cohort      TEXT,                          -- "2026-27", a rotation, a batch
   active      INTEGER NOT NULL DEFAULT 1,
   created_by  TEXT,                          -- trainer email
   created_at  INTEGER NOT NULL,
   last_seen   INTEGER
-);
-CREATE UNIQUE INDEX IF NOT EXISTS residents_student_no ON residents (student_no);
-
-/* The student-number sequence.
- *
- * It lives in its own row rather than being derived from MAX(student_no),
- * because the rule is "continue from the highest ever issued", not "from
- * the highest still present". Deleting a resident must not hand their
- * number to the next one.
- *
- * Allocation is a single UPSERT ... RETURNING, which SQLite executes
- * atomically, so two enrolments arriving at the same moment cannot read
- * the same value. Bulk allocation takes a block in one statement for the
- * same reason. */
-CREATE TABLE IF NOT EXISTS counters (
-  name  TEXT PRIMARY KEY,
-  value INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_res_cohort ON residents(cohort, active);
 
@@ -174,16 +152,3 @@ CREATE TABLE IF NOT EXISTS paper_answers (
   FOREIGN KEY (paper_id, resident_id)
     REFERENCES paper_assign(paper_id, resident_id) ON DELETE CASCADE
 );
-
-/* What the Code Room beta panel sends. Written before the email is
- * attempted, so a note survives even when mail delivery fails. */
-CREATE TABLE IF NOT EXISTS feedback (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  created_at INTEGER NOT NULL,
-  area       TEXT,
-  sender     TEXT,
-  body       TEXT NOT NULL,
-  agent      TEXT,
-  ip         TEXT
-);
-CREATE INDEX IF NOT EXISTS feedback_at ON feedback (created_at DESC);

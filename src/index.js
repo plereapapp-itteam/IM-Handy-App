@@ -307,99 +307,6 @@ async function withFeed(env, s) {
 
 /* ------------------------------------------------------------- trainer */
 
-/* ------------------------------------------------- student numbers ----
- * One statement, so two enrolments landing together cannot read the same
- * value: SQLite applies the UPSERT atomically and RETURNING hands back
- * the row as it stands after the write. Taking n at once works the same
- * way and returns the top of the block.
- *
- * A number is burned if the insert that follows fails. That is the
- * intended behaviour, not a leak: the rule is "never reuse", so a gap is
- * correct and a retry must not hand the number out twice.
- */
-async function takeStudentNos(env, n) {
-  const k = Math.max(1, n | 0);
-  const r = await env.DB.prepare(
-    `INSERT INTO counters (name, value) VALUES ('student_no', ?)
-       ON CONFLICT(name) DO UPDATE SET value = counters.value + ?
-     RETURNING value`
-  ).bind(k, k).first();
-  const top = r ? Number(r.value) : 0;
-  const out = [];
-  for (let i = top - k + 1; i <= top; i++) out.push(i);
-  return out;
-}
-
-/* What the enrolment form shows before anything is saved. Reads the
- * counter without moving it, so opening the form does not consume a
- * number. */
-async function peekStudentNo(env) {
-  const r = await env.DB.prepare(
-    `SELECT COALESCE((SELECT value FROM counters WHERE name = 'student_no'),
-                     (SELECT COALESCE(MAX(student_no), 0) FROM residents)) AS v`
-  ).first();
-  return (r ? Number(r.v) : 0) + 1;
-}
-
-/* Four digits up to 9999, then as many as it takes. */
-function studentNoText(n) {
-  return n == null ? null : String(n).padStart(4, '0');
-}
-
-/* ------------------------------------------------------- feedback ----
- * The Code Room beta panel posts here. The note is stored first and the
- * email attempted second, on purpose: mail on the free plan can be
- * refused for reasons the sender cannot fix, and a suggestion must not
- * be lost because of it. The reply says which of the two happened so
- * the panel can tell the truth rather than a cheerful lie.
- */
-async function feedback(req, env) {
-  const b = await req.json().catch(() => ({}));
-  const body = String(b.body || '').trim();
-  if (!body) return bad('Nothing to send.');
-  if (body.length > 8000) return bad('That is too long for one note.');
-  const area = String(b.area || 'Code Room').slice(0, 80);
-  const sender = String(b.sender || '').trim().slice(0, 160) || null;
-
-  let stored = false;
-  try {
-    await env.DB.prepare(
-      'INSERT INTO feedback (created_at, area, sender, body, agent, ip) VALUES (?,?,?,?,?,?)'
-    ).bind(now(), area, sender, body,
-           (req.headers.get('user-agent') || '').slice(0, 300),
-           req.headers.get('cf-connecting-ip') || null).run();
-    stored = true;
-  } catch (e) { /* fall through: try the mail anyway */ }
-
-  let emailed = false, note = '';
-  if (env.SEND_EMAIL) {
-    try {
-      const to = env.FEEDBACK_TO || 'contactus@ple-reap.site';
-      const from = env.FEEDBACK_FROM || 'noreply@ple-reap.site';
-      const lines = [
-        'From: I.M. Handy <' + from + '>',
-        'To: <' + to + '>',
-        'Subject: ' + area + ' feedback',
-        'Content-Type: text/plain; charset=utf-8',
-        'MIME-Version: 1.0',
-        '',
-        body,
-        '',
-        '--',
-        'Sent from: ' + area + (sender ? '\nReply to: ' + sender : ''),
-      ].join('\r\n');
-      const { EmailMessage } = await import('cloudflare:email');
-      await env.SEND_EMAIL.send(new EmailMessage(from, to, lines));
-      emailed = true;
-    } catch (e) {
-      note = String((e && e.message) || e);
-    }
-  } else {
-    note = 'No SEND_EMAIL binding on this Worker.';
-  }
-  return json({ ok: stored || emailed, stored, emailed, note });
-}
-
 async function trainerApi(req, env, path, url) {
   const who = await trainerOf(req, env);
   if (!who) return bad('Trainer sign-in needed. Enter the trainer password.', 401);
@@ -407,125 +314,30 @@ async function trainerApi(req, env, path, url) {
   /* --- roster ------------------------------------------------------ */
   if (path === '/api/t/residents' && req.method === 'GET') {
     const rs = await env.DB.prepare(
-      `SELECT r.id, r.code, r.student_no, r.name, r.email, r.cohort, r.institution,
-              r.expires_at, r.remarks, r.active, r.last_seen, r.created_at,
+      `SELECT r.id, r.code, r.name, r.year, r.cohort, r.active, r.last_seen, r.created_at,
               (SELECT COUNT(*) FROM events e WHERE e.resident_id = r.id) AS n_events,
               (SELECT COUNT(*) FROM osce_sessions s WHERE s.resident_id = r.id AND s.phase='closed') AS n_osce,
               (SELECT COUNT(*) FROM paper_assign a WHERE a.resident_id = r.id AND a.status='submitted') AS n_papers
-         FROM residents r ORDER BY r.student_no IS NULL, r.student_no`
+         FROM residents r ORDER BY r.active DESC, r.name`
     ).all();
-    const residents = (rs.results || []).map(function (r) {
-      r.student_no_text = studentNoText(r.student_no);
-      return r;
-    });
-    return json({ residents, next_student_no: await peekStudentNo(env) });
+    return json({ residents: rs.results || [] });
   }
-  /* The next number the form will show. Peeked, not taken. */
-  if (path === '/api/t/next-student-no' && req.method === 'GET') {
-    const n = await peekStudentNo(env);
-    return json({ student_no: n, student_no_text: studentNoText(n) });
-  }
-
-  /* Enrol one. The access code is drawn first and the student number
-     taken only once a code is in hand, so a run of code collisions
-     cannot burn a number for nothing. */
   if (path === '/api/t/resident' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     const name = String(b.name || '').trim();
     if (!name) return bad('A name is required.');
-    const email = String(b.email || '').trim() || null;
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-      return bad('That email address does not look right.');
-    if (email) {
-      const dup = await env.DB.prepare(
-        'SELECT id, name FROM residents WHERE email = ? COLLATE NOCASE'
-      ).bind(email).first();
-      if (dup) return bad('That email is already enrolled, under ' + dup.name + '.', 409);
-    }
     for (let i = 0; i < 5; i++) {
       const code = makeCode();
-      const taken = await env.DB.prepare('SELECT 1 FROM residents WHERE code = ?').bind(code).first();
-      if (taken) continue;
-      const no = (await takeStudentNos(env, 1))[0];
       try {
         const r = await env.DB.prepare(
-          `INSERT INTO residents (code, student_no, name, email, cohort, institution,
-                                  expires_at, remarks, created_by, created_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?)
-           RETURNING id, code, student_no, name, email, cohort, institution, expires_at, remarks`
-        ).bind(code, no, name, email, b.cohort || null, b.institution || null,
-               b.expires_at || null, b.remarks || null, who, now()).first();
-        r.student_no_text = studentNoText(r.student_no);
-        return json({ resident: r, next_student_no: await peekStudentNo(env) });
+          'INSERT INTO residents (code, name, year, cohort, created_by, created_at) VALUES (?,?,?,?,?,?) RETURNING id, code, name, year, cohort'
+        ).bind(code, name, b.year || null, b.cohort || null, who, now()).first();
+        return json({ resident: r });
       } catch (e) {
-        if (!/UNIQUE/i.test(String(e && e.message))) throw e; /* code clash: draw again */
+        if (!/UNIQUE/i.test(String(e && e.message))) throw e; /* collision: draw again */
       }
     }
     return bad('Could not allocate a code. Try again.', 500);
-  }
-
-  /* Enrol many. One block of numbers is taken up front, so the run is
-     sequential and no other request can interleave into the middle of
-     it. Rows that fail validation never reach the allocator. */
-  if (path === '/api/t/residents/bulk' && req.method === 'POST') {
-    const b = await req.json().catch(() => ({}));
-    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 500) : [];
-    if (!rows.length) return bad('No rows to enrol.');
-
-    const seen = {}, ok = [], bad_ = [];
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i] || {};
-      const name = String(row.name || '').trim();
-      const email = String(row.email || '').trim();
-      if (!name) { bad_.push({ row: i + 1, name: row.name || '', why: 'No name' }); continue; }
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-        bad_.push({ row: i + 1, name, why: 'Email looks wrong' }); continue;
-      }
-      if (email && seen[email.toLowerCase()]) {
-        bad_.push({ row: i + 1, name, why: 'Repeated in this upload' }); continue;
-      }
-      if (email) seen[email.toLowerCase()] = 1;
-      ok.push({ i, name, email: email || null, row });
-    }
-    /* existing accounts, checked before any number is taken */
-    const fresh = [];
-    for (const r of ok) {
-      if (r.email) {
-        const dup = await env.DB.prepare(
-          'SELECT name FROM residents WHERE email = ? COLLATE NOCASE'
-        ).bind(r.email).first();
-        if (dup) { bad_.push({ row: r.i + 1, name: r.name, why: 'Already enrolled' }); continue; }
-      }
-      fresh.push(r);
-    }
-    if (!fresh.length) return json({ enrolled: [], rejected: bad_, next_student_no: await peekStudentNo(env) });
-
-    const nos = await takeStudentNos(env, fresh.length);
-    const made = [];
-    for (let k = 0; k < fresh.length; k++) {
-      const r = fresh[k];
-      let placed = false;
-      for (let a = 0; a < 5 && !placed; a++) {
-        const code = makeCode();
-        try {
-          const rec = await env.DB.prepare(
-            `INSERT INTO residents (code, student_no, name, email, cohort, institution,
-                                    expires_at, remarks, created_by, created_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?)
-             RETURNING id, code, student_no, name, email, cohort`
-          ).bind(code, nos[k], r.name, r.email, r.row.cohort || b.cohort || null,
-                 r.row.institution || b.institution || null,
-                 r.row.expires_at || b.expires_at || null,
-                 r.row.remarks || null, who, now()).first();
-          rec.student_no_text = studentNoText(rec.student_no);
-          made.push(rec); placed = true;
-        } catch (e) {
-          if (!/UNIQUE/i.test(String(e && e.message))) throw e;
-        }
-      }
-      if (!placed) bad_.push({ row: r.i + 1, name: r.name, why: 'Could not allocate a code' });
-    }
-    return json({ enrolled: made, rejected: bad_, next_student_no: await peekStudentNo(env) });
   }
   if (path === '/api/t/resident/active' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -708,9 +520,6 @@ export default {
         return json({ ok: true, residents: r ? r.n : 0 });
       }
       if (path === '/api/t/login') return await trainerLogin(req, env);
-      /* Open on purpose: a resident in the Code Room is not signed in as
-         a trainer, and the beta panel has to reach this. */
-      if (path === '/api/feedback' && req.method === 'POST') return await feedback(req, env);
       return path.startsWith('/api/t/')
         ? await trainerApi(req, env, path, url)
         : await residentApi(req, env, path, url);

@@ -1,4 +1,4 @@
-name = "ple-reap"
+name = "im-handy-app"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
@@ -12,21 +12,8 @@ run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "ple-reap"
-database_id = "PASTE_FROM_wrangler_d1_create"
-
-# Mail out of the Worker. destination_address must be a VERIFIED
-# destination address in Cloudflare Email Routing — on the free plan a
-# Worker may only send to an address that has clicked Cloudflare's
-# verification link. A custom address that merely forwards is not the
-# same thing and is rejected as E_RECIPIENT_PLAN_RESTRICTED.
-[[send_email]]
-name = "SEND_EMAIL"
-destination_address = "contactus@ple-reap.site"
-
-[vars]
-FEEDBACK_TO = "contactus@ple-reap.site"
-FEEDBACK_FROM = "noreply@ple-reap.site"
+database_name = "im-data-base"
+database_id = "1e6bd00c-3762-4a11-ab3c-6411ef533cd3"
 
 [observability]
 enabled = true
