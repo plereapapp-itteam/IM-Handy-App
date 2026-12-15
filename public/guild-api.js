@@ -108,9 +108,17 @@
       '<button type="submit">Sign in</button></form><div id="tgSignMsg" class="lead"></div></section>' +
       '<section class="card"><h2>Residents</h2>' +
       '<p class="lead">Each resident gets one code. They type it into I.M. Handy once and their work from then on arrives here against their name.</p>' +
-      '<form id="tgAdd" class="tg-row"><input id="tgName" placeholder="Full name" required>' +
-      '<input id="tgYear" placeholder="R1" size="4"><input id="tgCoh" placeholder="2026-27" size="9">' +
-      '<button type="submit">Issue a code</button></form>' +
+      '<form id="tgAdd" class="tg-grid">' +
+      '<label>Full name<input id="tgName" placeholder="Juan dela Cruz" required></label>' +
+      '<label>Email address<input id="tgEmail" type="email" placeholder="name@example.com"></label>' +
+      '<label>Student number<input id="tgNo" readonly tabindex="-1" value="\u2014" ' +
+        'title="Issued automatically when the account is created. It cannot be typed or changed."></label>' +
+      '<label>Academic year<input id="tgCoh" placeholder="2026-27"></label>' +
+      '<label>Account expires<input id="tgExp" type="date"></label>' +
+      '<div class="tg-sub"><button type="submit">Issue access code</button></div>' +
+      '<div class="tg-sub"><button type="button" id="tgTrial" class="ghost" ' +
+        'title="A full-access account that lasts 24 hours from the first time the code is used.">' +
+        'Issue 24-hour trial</button></div></form>' +
       '<div id="tgNew"></div><div id="tgRoster" class="tg-wrap">Loading…</div></section>' +
       '<section class="card"><h2>Run a station</h2>' +
       '<div class="tg-row"><select id="tgWho"></select><select id="tgStn"></select>' +
@@ -121,6 +129,20 @@
     var css = document.createElement('style');
     css.textContent =
       '#pl-live .tg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}' +
+      '#pl-live .tg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 12px;margin:12px 0;align-items:end}' +
+      '#pl-live .tg-grid label{display:flex;flex-direction:column;gap:5px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;opacity:.75;font-weight:700}' +
+      '#pl-live .tg-grid input{width:100%;text-transform:none;letter-spacing:0;font-size:1rem;opacity:1}' +
+      '#pl-live .tg-grid #tgNo{font-weight:800;color:var(--gold);letter-spacing:.09em;cursor:default}' +
+      '#pl-live .tg-sub{display:flex;align-items:flex-end}' +
+      '#pl-live .tg-sub button{width:100%}' +
+      '#pl-live td.sno{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.06em;white-space:nowrap}' +
+      '#pl-live button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}' +
+      '#pl-live .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;letter-spacing:.04em;white-space:nowrap}' +
+      '#pl-live .pill.live{background:rgba(212,175,55,.16);color:var(--gold)}' +
+      '#pl-live .pill.soon{background:rgba(224,124,42,.18);color:#E8913F}' +
+      '#pl-live .pill.dead{background:rgba(190,60,60,.18);color:#E06A6A}' +
+      '#pl-live .pill.full{opacity:.45}' +
+      '#pl-live td.act button{padding:4px 9px;font-size:.76rem;margin-right:5px}' +
       '#pl-live input,#pl-live select{padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}' +
       '#pl-live button{padding:8px 14px;border-radius:9px;border:0;cursor:pointer;font-weight:700;background:var(--gold);color:#0B0E14}' +
       '#pl-live button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}' +
@@ -139,19 +161,46 @@
       '#pl-live .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.3rem}';
     document.head.appendChild(css);
 
-    document.getElementById('tgAdd').addEventListener('submit', function (e) {
-      e.preventDefault();
+    function enrol(trialHours, go) {
+      var form = document.getElementById('tgAdd');
+      if (!form.reportValidity()) return;
+      if (go.disabled) return;                      /* a second click must not enrol twice */
+      var label = go.textContent;
+      go.disabled = true; go.textContent = 'Issuing\u2026';
+      var exp = document.getElementById('tgExp').value;
       api('/api/t/resident', { method: 'POST', body: {
         name: document.getElementById('tgName').value.trim(),
-        year: document.getElementById('tgYear').value.trim() || null,
-        cohort: document.getElementById('tgCoh').value.trim() || null } })
+        email: document.getElementById('tgEmail').value.trim() || null,
+        cohort: document.getElementById('tgCoh').value.trim() || null,
+        trial_hours: trialHours,
+        expires_at: exp ? Date.parse(exp + 'T23:59:59+08:00') : null } })
         .then(function (j) {
+          var r = j.resident;
           document.getElementById('tgNew').innerHTML =
-            '<div class="big-code">Give this to ' + h(j.resident.name) + '<b>' + h(j.resident.code) + '</b>' +
-            '<small>They enter it once in I.M. Handy.</small></div>';
-          document.getElementById('tgAdd').reset();
+            '<div class="big-code">Give this to ' + h(r.name) +
+            ' \u00b7 student no. ' + h(r.student_no_text) + '<b>' + h(r.code) + '</b>' +
+            '<small>' + (trialHours
+              ? 'A ' + trialHours + '-hour trial with full access. The clock starts the first time they enter the code, not now, so it is not wasted if they open it tomorrow.'
+              : 'They enter it once in I.M. Handy. The student number is theirs permanently and is not a sign-in.') +
+            '</small><button type="button" id="tgCopy">Copy access code</button></div>';
+          document.getElementById('tgCopy').addEventListener('click', function () {
+            var b = this;
+            navigator.clipboard.writeText(r.code).then(function () { b.textContent = 'Copied'; },
+              function () { b.textContent = 'Copy failed \u2014 ' + r.code; });
+          });
+          form.reset();
+          showNextNo(j.next_student_no);
           roster();
-        }).catch(function (e) { alert(e.message) });
+        }).catch(function (e) { alert(e.message) })
+        .then(function () { go.disabled = false; go.textContent = label; });
+    }
+
+    document.getElementById('tgAdd').addEventListener('submit', function (e) {
+      e.preventDefault();
+      enrol(null, document.getElementById('tgAdd').querySelector('button[type=submit]'));
+    });
+    document.getElementById('tgTrial').addEventListener('click', function () {
+      enrol(24, this);
     });
     document.getElementById('tgAssign').addEventListener('click', assign);
     document.getElementById('tgSign').addEventListener('submit', function (e) {
@@ -165,21 +214,68 @@
     });
     roster(); stationList();
   }
+  /* The next number, shown greyed in the form. Peeked from the server so
+     two trainers with the form open both see the truth, and never taken
+     here: the number is allocated by the insert, not by this field. */
+  /* Reads the server's numbers; never recomputes an expiry from the
+     browser clock, which can be wrong or deliberately set back. */
+  function trialPill(r) {
+    if (!r.is_trial) return '<span class="pill full">Full</span>';
+    if (r.expired) return '<span class="pill dead">Trial ended</span>';
+    if (!r.started) return '<span class="pill live">Trial \u00b7 unused</span>';
+    var h = r.ms_left / 3600000;
+    var txt = h >= 1 ? Math.floor(h) + 'h left' : Math.max(1, Math.round(r.ms_left / 60000)) + 'm left';
+    return '<span class="pill ' + (h < 3 ? 'soon' : 'live') + '">Trial \u00b7 ' + txt + '</span>';
+  }
+
+  function showNextNo(n) {
+    var el = document.getElementById('tgNo');
+    if (!el) return;
+    if (n == null) { el.value = '\u2014'; return }
+    el.value = String(n).length < 4 ? ('000' + n).slice(-4) : String(n);
+  }
+
   function needSignIn(show) { var c = document.getElementById('tgSignCard'); if (c) c.hidden = !show }
 
   function roster() {
     api('/api/t/residents').then(function (j) {
       S.residents = j.residents || [];
+      showNextNo(j.next_student_no);
       var el = document.getElementById('tgRoster');
       if (!S.residents.length) { el.innerHTML = '<p class="lead">No residents yet. Issue the first code above.</p>'; return }
-      el.innerHTML = '<table><thead><tr><th>Name</th><th>Year</th><th>Code</th><th>Last active</th><th>OSCE</th><th>Papers</th></tr></thead><tbody>' +
+      el.innerHTML = '<table><thead><tr><th>Student no.</th><th>Name</th><th>Code</th><th>Access</th>' +
+        '<th>Last active</th><th>OSCE</th><th>Papers</th><th></th></tr></thead><tbody>' +
         S.residents.map(function (r) {
-          return '<tr><td>' + h(r.name) + '</td><td>' + h(r.year || '—') + '</td><td class="code">' + h(r.code) +
-            '</td><td>' + ago(r.last_seen) + '</td><td>' + r.n_osce + '</td><td>' + r.n_papers + '</td></tr>';
+          return '<tr><td class="sno">' + h(r.student_no_text || '\u2014') + '</td><td>' + h(r.name) +
+            '</td><td class="code">' + h(r.code) +
+            '</td><td>' + trialPill(r) +
+            '</td><td>' + ago(r.last_seen) + '</td><td>' + r.n_osce + '</td><td>' + r.n_papers +
+            '</td><td class="act">' + (r.is_trial
+              ? '<button type="button" data-conv="' + r.id + '">Make full</button>' +
+                '<button type="button" class="ghost" data-ext="' + r.id + '">+24h</button>'
+              : '') + '</td></tr>';
         }).join('') + '</tbody></table>';
+      el.querySelectorAll('[data-conv]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var r = S.residents.filter(function (x) { return x.id == b.dataset.conv })[0];
+          if (!confirm('Make ' + (r ? r.name : 'this account') + ' a full account?\n\n' +
+                       'The access code, the student number and all their work stay as they are. ' +
+                       'Only the expiry is removed.')) return;
+          b.disabled = true;
+          api('/api/t/resident/convert', { method: 'POST', body: { id: b.dataset.conv } })
+            .then(roster).catch(function (e) { b.disabled = false; alert(e.message) });
+        });
+      });
+      el.querySelectorAll('[data-ext]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          api('/api/t/resident/extend', { method: 'POST', body: { id: b.dataset.ext, hours: 24 } })
+            .then(roster).catch(function (e) { b.disabled = false; alert(e.message) });
+        });
+      });
       var sel = document.getElementById('tgWho');
       sel.innerHTML = S.residents.filter(function (r) { return r.active })
-        .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.year ? ' · ' + h(r.year) : '') + '</option>' }).join('');
+        .map(function (r) { return '<option value="' + r.id + '">' + h(r.name) + (r.student_no_text ? ' \u00b7 ' + h(r.student_no_text) : '') + '</option>' }).join('');
       needSignIn(false);
     }).catch(function (e) {
       if (e.status === 401) {
