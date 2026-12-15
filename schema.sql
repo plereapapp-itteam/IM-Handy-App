@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS residents (
   cohort      TEXT,                          -- academic year: "2026-27"
   institution TEXT,
   trial_hours INTEGER,                       -- set = trial account; null = full
+  archived_at INTEGER,                       -- soft delete; null = on the roster
   expires_at  INTEGER,                       -- null on a trial until first use
   remarks     TEXT,
   active      INTEGER NOT NULL DEFAULT 1,

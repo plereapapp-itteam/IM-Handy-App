@@ -451,22 +451,37 @@ async function trainerApi(req, env, path, url) {
 
   /* --- roster ------------------------------------------------------ */
   if (path === '/api/t/residents' && req.method === 'GET') {
-    const rs = await env.DB.prepare(
-      `SELECT r.id, r.code, r.student_no, r.name, r.email, r.cohort, r.institution,
+    /* archived_at arrives with migrate_archive.sql. If the database has
+       not had it yet, the roster must still load rather than taking the
+       whole tab down, so the same query runs without that column and
+       every row simply reports itself as not archived. */
+    const cols = `r.id, r.code, r.student_no, r.name, r.email, r.cohort, r.institution,
               r.expires_at, r.trial_hours, r.remarks, r.active, r.last_seen, r.created_at,
               (SELECT COUNT(*) FROM events e WHERE e.resident_id = r.id) AS n_events,
               (SELECT COUNT(*) FROM osce_sessions s WHERE s.resident_id = r.id AND s.phase='closed') AS n_osce,
-              (SELECT COUNT(*) FROM paper_assign a WHERE a.resident_id = r.id AND a.status='submitted') AS n_papers
-         FROM residents r ORDER BY r.student_no IS NULL, r.student_no`
-    ).all();
+              (SELECT COUNT(*) FROM paper_assign a WHERE a.resident_id = r.id AND a.status='submitted') AS n_papers`;
+    const wantArchived = url.searchParams.get('archived') === '1' ? 1 : 0;
+    let rs, archiving = true;
+    try {
+      rs = await env.DB.prepare(
+        'SELECT ' + cols + ', r.archived_at FROM residents r' +
+        ' WHERE (' + wantArchived + ' = 1 OR r.archived_at IS NULL)' +
+        ' ORDER BY r.student_no IS NULL, r.student_no').all();
+    } catch (e) {
+      if (!/no such column/i.test(String(e && e.message))) throw e;
+      archiving = false;
+      rs = await env.DB.prepare(
+        'SELECT ' + cols + ' FROM residents r ORDER BY r.student_no IS NULL, r.student_no').all();
+    }
     const residents = (rs.results || []).map(function (r) {
       r.student_no_text = studentNoText(r.student_no);
+      if (!archiving) r.archived_at = null;
       const t = trialState(r);
       r.is_trial = t.trial; r.expired = t.expired;
       r.ms_left = t.left; r.started = t.started === true;
       return r;
     });
-    return json({ residents, next_student_no: await peekStudentNo(env) });
+    return json({ residents, next_student_no: await peekStudentNo(env), archiving });
   }
   /* The next number the form will show. Peeked, not taken. */
   if (path === '/api/t/next-student-no' && req.method === 'GET') {
@@ -606,6 +621,124 @@ async function trainerApi(req, env, path, url) {
     const until = from + hours * 3600000;
     await env.DB.prepare('UPDATE residents SET expires_at = ? WHERE id = ?').bind(until, r.id).run();
     return json({ ok: true, expires_at: until });
+  }
+
+  /* Edit. Only the fields a trainer may change: never the access code,
+     never the student number, never created_at. A blank string clears a
+     field; a field not sent is left alone. */
+  if (path === '/api/t/resident/update' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const id = b.id | 0;
+    const cur = await env.DB.prepare('SELECT id, email FROM residents WHERE id = ?').bind(id).first();
+    if (!cur) return bad('No such account.', 404);
+
+    const sets = [], vals = [];
+    const text = (k, col) => {
+      if (!(k in b)) return;
+      const v = b[k] == null ? null : String(b[k]).trim();
+      sets.push(col + ' = ?'); vals.push(v === '' ? null : v);
+    };
+    if ('name' in b) {
+      const nm = String(b.name || '').trim();
+      if (!nm) return bad('A name is required.');
+      sets.push('name = ?'); vals.push(nm);
+    }
+    if ('email' in b) {
+      const em = String(b.email || '').trim();
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return bad('That email address does not look right.');
+      if (em) {
+        const dup = await env.DB.prepare(
+          'SELECT name FROM residents WHERE email = ? COLLATE NOCASE AND id <> ?'
+        ).bind(em, id).first();
+        if (dup) return bad('That email is already used by ' + dup.name + '.', 409);
+      }
+      sets.push('email = ?'); vals.push(em || null);
+    }
+    text('cohort', 'cohort'); text('institution', 'institution'); text('remarks', 'remarks');
+    if ('expires_at' in b) { sets.push('expires_at = ?'); vals.push(b.expires_at || null); }
+    if (!sets.length) return json({ ok: true, unchanged: true });
+    vals.push(id);
+    await env.DB.prepare('UPDATE residents SET ' + sets.join(', ') + ' WHERE id = ?').bind(...vals).run();
+    const r = await env.DB.prepare(
+      `SELECT id, code, student_no, name, email, cohort, institution, expires_at, remarks,
+              trial_hours, active, archived_at FROM residents WHERE id = ?`).bind(id).first();
+    if (r) r.student_no_text = studentNoText(r.student_no);
+    return json({ resident: r });
+  }
+
+  /* Delete. Archiving is the default and is what the button does: the row
+     stays, with its work, and can be restored. The student number is not
+     released either way — the counter never moves backwards. Erasing for
+     real needs hard:true, and takes the resident's progress, events, OSCE
+     sittings and paper answers with it. */
+  if (path === '/api/t/resident/delete' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const id = b.id | 0;
+    const r = await env.DB.prepare('SELECT id, name FROM residents WHERE id = ?').bind(id).first();
+    if (!r) return bad('No such account.', 404);
+    if (b.hard) {
+      await env.DB.prepare('DELETE FROM residents WHERE id = ?').bind(id).run();
+      return json({ ok: true, erased: true, name: r.name });
+    }
+    await env.DB.prepare(
+      'UPDATE residents SET archived_at = ?, active = 0 WHERE id = ?').bind(now(), id).run();
+    return json({ ok: true, archived: true, name: r.name });
+  }
+
+  if (path === '/api/t/resident/restore' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    await env.DB.prepare(
+      'UPDATE residents SET archived_at = NULL, active = 1 WHERE id = ?').bind(b.id | 0).run();
+    return json({ ok: true });
+  }
+
+  /* One student's record. Everything here is counted from what is stored;
+     nothing is estimated, and a student who has done nothing comes back
+     with zeros rather than invented activity. */
+  if (path === '/api/t/resident/summary' && req.method === 'GET') {
+    const id = Number(url.searchParams.get('id') || 0) | 0;
+    const r = await env.DB.prepare(
+      `SELECT id, code, student_no, name, email, cohort, institution, remarks,
+              trial_hours, expires_at, active, archived_at, created_at, last_seen
+         FROM residents WHERE id = ?`).bind(id).first();
+    if (!r) return bad('No such account.', 404);
+    r.student_no_text = studentNoText(r.student_no);
+    const t = trialState(r);
+    r.is_trial = t.trial; r.expired = t.expired; r.ms_left = t.left; r.started = t.started === true;
+
+    const one = async (sql, ...p) => (await env.DB.prepare(sql).bind(...p).first()) || {};
+    const many = async (sql, ...p) => ((await env.DB.prepare(sql).bind(...p).all()).results || []);
+
+    const prog = await one('SELECT COUNT(*) AS n, MAX(updated_at) AS last FROM progress WHERE resident_id = ?', id);
+    const ev = await one('SELECT COUNT(*) AS n, MIN(at) AS first, MAX(at) AS last FROM events WHERE resident_id = ?', id);
+    const osce = await one(
+      `SELECT COUNT(*) AS n,
+              SUM(CASE WHEN phase = 'closed' THEN 1 ELSE 0 END) AS closed,
+              SUM(score) AS score, SUM(max) AS max
+         FROM osce_sessions WHERE resident_id = ?`, id);
+    const papers = await one(
+      `SELECT COUNT(*) AS n,
+              SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) AS submitted,
+              SUM(score) AS score, SUM(max) AS max
+         FROM paper_assign WHERE resident_id = ?`, id);
+    const byPlate = await many(
+      `SELECT plate, COUNT(*) AS n, MAX(at) AS last FROM events
+        WHERE resident_id = ? GROUP BY plate ORDER BY n DESC LIMIT 12`, id);
+    const recent = await many(
+      `SELECT plate, kind, score, max, at FROM events
+        WHERE resident_id = ? ORDER BY at DESC LIMIT 20`, id);
+
+    const pct = (s, m) => (m ? Math.round((Number(s) / Number(m)) * 100) : null);
+    return json({
+      resident: r,
+      progress_keys: prog.n || 0,
+      progress_last: prog.last || null,
+      events: { n: ev.n || 0, first: ev.first || null, last: ev.last || null },
+      osce: { assigned: osce.n || 0, closed: osce.closed || 0, pct: pct(osce.score, osce.max) },
+      papers: { assigned: papers.n || 0, submitted: papers.submitted || 0, pct: pct(papers.score, papers.max) },
+      by_plate: byPlate,
+      recent
+    });
   }
 
   if (path === '/api/t/resident/active' && req.method === 'POST') {

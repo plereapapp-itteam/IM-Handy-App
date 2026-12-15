@@ -143,6 +143,18 @@
       '#pl-live .pill.dead{background:rgba(190,60,60,.18);color:#E06A6A}' +
       '#pl-live .pill.full{opacity:.45}' +
       '#pl-live td.act button{padding:4px 9px;font-size:.76rem;margin-right:5px}' +
+      '#pl-live td.act{white-space:nowrap}' +
+      '#pl-live tr.arch{opacity:.5}' +
+      '#pl-live .ed{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}' +
+      '#pl-live .ed h4{margin:0 0 10px;font-size:.95rem}' +
+      '#pl-live .sum{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0}' +
+      '#pl-live .sum h4{margin:0 0 4px;font-size:1.05rem}' +
+      '#pl-live .sum .meta{color:var(--ink-soft);font-size:.82rem;margin-bottom:12px}' +
+      '#pl-live .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}' +
+      '#pl-live .tile{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}' +
+      '#pl-live .tile i{display:block;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}' +
+      '#pl-live .tile b{font-size:1.35rem;font-variant-numeric:tabular-nums}' +
+      '#pl-live .none{color:var(--ink-soft);font-size:.86rem;font-style:italic}' +
       '#pl-live input,#pl-live select{padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}' +
       '#pl-live button{padding:8px 14px;border-radius:9px;border:0;cursor:pointer;font-weight:700;background:var(--gold);color:#0B0E14}' +
       '#pl-live button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}' +
@@ -246,14 +258,20 @@
       el.innerHTML = '<table><thead><tr><th>Student no.</th><th>Name</th><th>Code</th><th>Access</th>' +
         '<th>Last active</th><th>OSCE</th><th>Papers</th><th></th></tr></thead><tbody>' +
         S.residents.map(function (r) {
-          return '<tr><td class="sno">' + h(r.student_no_text || '\u2014') + '</td><td>' + h(r.name) +
+          return '<tr' + (r.archived_at ? ' class="arch"' : '') + '><td class="sno">' + h(r.student_no_text || '\u2014') + '</td><td>' + h(r.name) +
             '</td><td class="code">' + h(r.code) +
             '</td><td>' + trialPill(r) +
             '</td><td>' + ago(r.last_seen) + '</td><td>' + r.n_osce + '</td><td>' + r.n_papers +
             '</td><td class="act">' + (r.is_trial
               ? '<button type="button" data-conv="' + r.id + '">Make full</button>' +
                 '<button type="button" class="ghost" data-ext="' + r.id + '">+24h</button>'
-              : '') + '</td></tr>';
+              : '') +
+            '<button type="button" class="ghost" data-sum="' + r.id + '">Summary</button>' +
+            '<button type="button" class="ghost" data-edit="' + r.id + '">Edit</button>' +
+            (r.archived_at
+              ? '<button type="button" class="ghost" data-rest="' + r.id + '">Restore</button>'
+              : '<button type="button" class="ghost" data-del="' + r.id + '">Delete</button>') +
+            '</td></tr>';
         }).join('') + '</tbody></table>';
       el.querySelectorAll('[data-conv]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -265,6 +283,22 @@
           api('/api/t/resident/convert', { method: 'POST', body: { id: b.dataset.conv } })
             .then(roster).catch(function (e) { b.disabled = false; alert(e.message) });
         });
+      });
+      el.querySelectorAll('[data-sum]').forEach(function (b) {
+        b.addEventListener('click', function () { summary(b.dataset.sum) });
+      });
+      el.querySelectorAll('[data-edit]').forEach(function (b) {
+        b.addEventListener('click', function () { editForm(b.dataset.edit) });
+      });
+      el.querySelectorAll('[data-rest]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          api('/api/t/resident/restore', { method: 'POST', body: { id: b.dataset.rest } })
+            .then(roster).catch(function (e) { b.disabled = false; alert(e.message) });
+        });
+      });
+      el.querySelectorAll('[data-del]').forEach(function (b) {
+        b.addEventListener('click', function () { del(b.dataset.del) });
       });
       el.querySelectorAll('[data-ext]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -284,6 +318,123 @@
         return;
       }
       document.getElementById('tgRoster').innerHTML = '<p class="lead">Could not reach the server: ' + h(e.message) + '</p>';
+    });
+  }
+
+  function who(id) {
+    return S.residents.filter(function (r) { return String(r.id) === String(id) })[0] || {};
+  }
+  function box() {
+    var b = document.getElementById('tgPanel');
+    if (!b) { b = document.createElement('div'); b.id = 'tgPanel';
+      var host = document.getElementById('tgRoster');
+      host.parentNode.insertBefore(b, host); }
+    b.scrollIntoView({ block: 'nearest' });
+    return b;
+  }
+  function dateVal(ms) {
+    if (!ms) return '';
+    var d = new Date(Number(ms) + 8 * 3600000);        /* shown in PST */
+    return d.toISOString().slice(0, 10);
+  }
+  function when(ms) { return ms ? new Date(Number(ms)).toLocaleString() : '—' }
+
+  /* Edit. The access code and the student number are shown but cannot be
+     typed into: they are not the trainer's to change. */
+  function editForm(id) {
+    var r = who(id), b = box();
+    b.innerHTML =
+      '<div class="ed"><h4>Edit ' + h(r.name) + ' · ' + h(r.student_no_text || '') + '</h4>' +
+      '<form id="tgEd" class="tg-grid">' +
+      '<label>Full name<input name="name" value="' + h(r.name || '') + '" required></label>' +
+      '<label>Email address<input name="email" type="email" value="' + h(r.email || '') + '"></label>' +
+      '<label>Academic year<input name="cohort" value="' + h(r.cohort || '') + '"></label>' +
+      '<label>Institution<input name="institution" value="' + h(r.institution || '') + '"></label>' +
+      '<label>Account expires<input name="expires" type="date" value="' + dateVal(r.expires_at) + '"></label>' +
+      '<label>Remarks<input name="remarks" value="' + h(r.remarks || '') + '"></label>' +
+      '<div class="tg-sub"><button type="submit">Save</button></div>' +
+      '<div class="tg-sub"><button type="button" class="ghost" id="tgEdX">Cancel</button></div>' +
+      '</form>' +
+      '<p class="lead" style="margin:8px 0 0">Access code <span class="code">' + h(r.code) +
+      '</span> and student number ' + h(r.student_no_text || '') + ' cannot be changed.</p></div>';
+    document.getElementById('tgEdX').addEventListener('click', function () { b.innerHTML = '' });
+    document.getElementById('tgEd').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target, go = f.querySelector('button[type=submit]');
+      if (go.disabled) return;
+      go.disabled = true; go.textContent = 'Saving…';
+      var exp = f.expires.value;
+      api('/api/t/resident/update', { method: 'POST', body: {
+        id: id,
+        name: f.name.value.trim(),
+        email: f.email.value.trim(),
+        cohort: f.cohort.value.trim(),
+        institution: f.institution.value.trim(),
+        remarks: f.remarks.value.trim(),
+        expires_at: exp ? Date.parse(exp + 'T23:59:59+08:00') : null } })
+        .then(function () { b.innerHTML = ''; roster() })
+        .catch(function (err) { go.disabled = false; go.textContent = 'Save'; alert(err.message) });
+    });
+  }
+
+  /* Delete. Archiving is offered first and is what most people mean; the
+     student number is never handed to anyone else either way. */
+  function del(id) {
+    var r = who(id);
+    if (!confirm('Archive ' + r.name + '?\n\nThey come off the roster and their code stops working, ' +
+                 'but their work is kept and you can restore them.\n\n' +
+                 'Student number ' + (r.student_no_text || '') + ' stays theirs and is never reissued.')) return;
+    api('/api/t/resident/delete', { method: 'POST', body: { id: id } })
+      .then(roster).catch(function (e) { alert(e.message) });
+  }
+
+  /* One student's record, counted from what is actually stored. */
+  function summary(id) {
+    var b = box();
+    b.innerHTML = '<div class="sum">Loading…</div>';
+    api('/api/t/resident/summary?id=' + encodeURIComponent(id)).then(function (j) {
+      var r = j.resident, ev = j.events, os = j.osce, pa = j.papers;
+      var tile = function (label, val, note) {
+        return '<div class="tile"><i>' + label + '</i><b>' + val + '</b>' +
+          (note ? '<i>' + note + '</i>' : '') + '</div>';
+      };
+      var nothing = !ev.n && !os.assigned && !pa.assigned && !j.progress_keys;
+      b.innerHTML = '<div class="sum">' +
+        '<h4>' + h(r.name) + ' · ' + h(r.student_no_text || '') + '</h4>' +
+        '<div class="meta">' +
+          (r.email ? h(r.email) + ' · ' : '') +
+          (r.cohort ? h(r.cohort) + ' · ' : '') +
+          (r.institution ? h(r.institution) + ' · ' : '') +
+          'code <span class="code">' + h(r.code) + '</span> · ' +
+          (r.archived_at ? 'archived' : r.is_trial ? (r.expired ? 'trial ended' : 'on trial') : 'full account') +
+          ' · enrolled ' + when(r.created_at) +
+        '</div>' +
+        '<div class="tiles">' +
+          tile('Last active', r.last_seen ? ago(r.last_seen) : 'never') +
+          tile('Activity events', ev.n) +
+          tile('OSCE sittings', os.closed + ' / ' + os.assigned, os.pct == null ? 'no marks yet' : os.pct + '% overall') +
+          tile('Papers', pa.submitted + ' / ' + pa.assigned, pa.pct == null ? 'no marks yet' : pa.pct + '% overall') +
+          tile('Saved progress', j.progress_keys, j.progress_last ? 'last ' + ago(j.progress_last) : 'nothing saved') +
+        '</div>' +
+        (nothing
+          ? '<p class="none">Nothing recorded for this student yet. Figures appear here as they work — none of it is estimated.</p>'
+          : (j.by_plate.length
+              ? '<h3 class="hd3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:14px 0 6px">Where the time went</h3>' +
+                '<table><tbody>' + j.by_plate.map(function (p) {
+                  return '<tr><td>' + h(p.plate) + '</td><td style="text-align:right">' + p.n +
+                    '</td><td style="text-align:right;color:var(--ink-soft)">' + ago(p.last) + '</td></tr>';
+                }).join('') + '</tbody></table>' : '') +
+            (j.recent.length
+              ? '<h3 class="hd3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:14px 0 6px">Recent activity</h3>' +
+                '<table><tbody>' + j.recent.slice(0, 10).map(function (e) {
+                  return '<tr><td>' + h(e.plate) + '</td><td>' + h(e.kind) + '</td><td style="text-align:right">' +
+                    (e.score == null ? '' : e.score + (e.max ? ' / ' + e.max : '')) +
+                    '</td><td style="text-align:right;color:var(--ink-soft)">' + ago(e.at) + '</td></tr>';
+                }).join('') + '</tbody></table>' : '')) +
+        '<div class="tg-row"><button type="button" class="ghost" id="tgSumX">Close</button></div></div>';
+      document.getElementById('tgSumX').addEventListener('click', function () { b.innerHTML = '' });
+    }).catch(function (e) {
+      b.innerHTML = '<div class="sum">Could not load that record: ' + h(e.message) + '</div>';
     });
   }
 
