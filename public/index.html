@@ -29352,5 +29352,74 @@ render();
  setTimeout(inert,1500); setTimeout(inert,4000);
 })();
 </script>
+<style id="resp-v2">
+/* ===== responsive-v2 · phones, folds, tablets, laptops ===================
+   1. dynamic viewport height so mobile browser chrome stops cutting off
+      full-screen surfaces (the classic 100vh problem on iOS and Android)
+   2. safe-area insets so the floating bars clear the home indicator
+   3. no duplicate Navigator on narrow screens
+   4. the sticky plate bar stays one line
+   5. tables and wide blocks scroll with momentum instead of clipping     */
+
+@supports (height:100dvh){
+  .wv-fx,.jp-fw,.sn-fw{height:100dvh}
+  section.plate.cx-fs-plate{height:100dvh!important}
+  body.on-tree .stage{min-height:100dvh}
+  .cr-mount.cr-live iframe,.drm-wrap:fullscreen iframe{height:100dvh}
+  .sm-sheet{max-height:calc(100dvh - 96px)}
+  .jp-ban{max-height:calc(100dvh - 24px)}
+  .gs-box{max-height:calc(100dvh - 28px)}
+  .ng-box{max-height:calc(100dvh - 32px)}
+  .cx-simhost iframe{height:calc(100dvh - 130px)}
+  .cr-mount iframe{height:calc(100dvh - 210px)}
+  .drm-wrap iframe,.drm-wait{height:calc(100dvh - 170px)}
+  section[data-id="tree"]:fullscreen .tl-stage,
+  section[data-id="tree"]:-webkit-full-screen .tl-stage{height:calc(100dvh - 2*clamp(10px,1.6vw,22px))}
+  @media (max-width:760px){ .cr-mount iframe{height:calc(100dvh - 150px)} }
+  @media (max-width:620px){ .cx-simhost iframe{height:calc(100dvh - 80px)} }
+}
+
+/* --- 2. safe areas ----------------------------------------------------- */
+nav.otp{bottom:max(var(--otpB,18px),calc(env(safe-area-inset-bottom,0px) + 10px))}
+#ngTop,.ng-btn{bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 10px))}
+.rail{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (max-width:900px){
+  .stage{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+}
+
+/* --- 3. one Navigator at a time ---------------------------------------- */
+@media (max-width:900px){
+  body.has-otp #ngTop{display:none!important}
+}
+
+/* --- 4. the sticky plate bar keeps to one line ------------------------- */
+@media (max-width:760px){
+  .topbar{flex-wrap:nowrap;gap:6px}
+  .topbar>*{min-width:0}
+  .topbar b,.topbar strong,.topbar .tb-t,.topbar span{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
+/* --- 5. wide content scrolls instead of clipping ----------------------- */
+.table-wrap,.otp .otp-s,.tc-wrap,.pf-wrap{
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+@media (max-width:620px){
+  .table-wrap{max-width:100%;overflow-x:auto}
+  .table-wrap>table{min-width:min(520px,100%)}
+}
+
+/* --- 6. phone landscape and folds: short viewports --------------------- */
+@media (max-height:520px) and (orientation:landscape){
+  .stage{padding-block:14px 120px}
+  nav.otp{padding:4px 6px}
+  nav.otp .otp-s button{padding-block:6px}
+}
+
+/* --- 7. tablet portrait: use the width instead of phone columns -------- */
+@media (min-width:700px) and (max-width:1023px){
+  .stage{padding-inline:clamp(20px,4vw,52px)}
+}
+
+</style>
 </body>
 </html>
