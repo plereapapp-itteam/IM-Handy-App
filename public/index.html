@@ -5784,7 +5784,49 @@ html.calm body .lsn .lsn-top:hover:not(.on){transform:none}
 .mentor .portrait img{position:absolute;left:50%;top:6%;width:104%;height:auto;
   object-fit:fill;transform:translateX(-50%)}
 </style>
-<body>
+<style id="imh-access-style">
+/* Access gate only: does not change the existing app's styles or animations. */
+body.imh-access-locked{overflow:hidden!important}
+#imhAccessGate[hidden]{display:none!important}
+#imhAccessGate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow-y:auto;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 14%,#263a65 0%,#14233e 42%,#080f20 100%);color:#f4f6fc;font-family:var(--body),system-ui,sans-serif;line-height:1.45}
+#imhAccessGate *{box-sizing:border-box}
+#imhAccessGate .imh-access-card{width:min(100%,435px);padding:30px 26px;background:#101d36;border:1px solid #b08a4a;border-radius:22px;box-shadow:0 20px 64px #030812b0;text-align:left}
+#imhAccessGate .imh-access-brand{font-family:var(--display),Georgia,serif;font-size:30px;font-weight:700;color:#f5cf78;text-align:center;line-height:1.2;letter-spacing:.02em}
+#imhAccessGate .imh-access-by{margin:5px 0 24px;font-size:13px;font-weight:600;text-align:center;color:#cbd5e5;letter-spacing:.055em}
+#imhAccessGate .imh-access-tab{display:inline-block;border-bottom:2px solid #f5cf78;padding:0 2px 7px;margin:0 0 15px;color:#f5cf78;font-size:14px;font-weight:700}
+#imhAccessGate h2{margin:0 0 8px;color:#fff;font-size:22px;font-weight:700;line-height:1.3}
+#imhAccessGate p{margin:0 0 18px;color:#d8e1ef;font-size:14px}
+#imhAccessGate label{display:block;margin-bottom:6px;color:#d8e1ef;font-size:13px;font-weight:600}
+#imhAccessGate input{display:block;width:100%;min-height:49px;padding:10px 13px;border:1.5px solid #536586;border-radius:11px;background:#09132a;color:#fff;font:600 16px var(--body),system-ui,sans-serif;letter-spacing:.1em}
+#imhAccessGate input:focus{outline:2px solid #f5cf78;outline-offset:2px}
+#imhAccessGate input[aria-invalid=true]{border-color:#ff9b8e}
+#imhAccessGate button{display:block;width:100%;margin-top:16px;padding:12px 10px;min-height:48px;border:1px solid #ce9f43;border-radius:11px;background:#f5cf78;color:#1d2431;font:700 15px var(--body),system-ui,sans-serif;cursor:pointer}
+#imhAccessGate button:disabled{opacity:.65;cursor:wait}
+#imhAccessGate button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#imhAccessGate .imh-access-status{min-height:20px;margin:12px 0 0;font-size:13px;color:#e6eaf3;overflow-wrap:anywhere}
+#imhAccessGate .imh-access-status[data-error=true]{color:#ffb6a9}
+#imhAccessGate .imh-access-help{margin:14px 0 0;font-size:12px;color:#c1cde1;text-align:center}
+@media(max-width:480px){#imhAccessGate{padding:16px}.imh-access-card{padding:24px 18px!important}}
+</style>
+<body class="imh-access-locked">
+
+<section id="imhAccessGate" role="dialog" aria-modal="true" aria-labelledby="imhAccessTitle">
+  <div class="imh-access-card">
+    <div class="imh-access-brand">I.M. Handy</div>
+    <div class="imh-access-by">by PLE REAP Medicine</div>
+    <div class="imh-access-tab">Access Code</div>
+    <h2 id="imhAccessTitle">Welcome back</h2>
+    <p>Enter the access code issued by your trainer to open your account.</p>
+    <form id="imhAccessForm" method="post" action="/api/enrol" autocomplete="off">
+      <label for="imhAccessCode">Access code</label>
+      <input id="imhAccessCode" name="code" type="password" required maxlength="64" placeholder="XXXX-XXXX" autocapitalize="characters" spellcheck="false" autocomplete="off" aria-describedby="imhAccessStatus">
+      <button id="imhAccessSubmit" type="submit">Enter program</button>
+      <div id="imhAccessStatus" class="imh-access-status" role="status" aria-live="polite"></div>
+    </form>
+    <p class="imh-access-help">Don't have a code? Contact your trainer.</p>
+  </div>
+</section>
+
 <a class="skip-link" href="#stage">Skip to the plate</a>
 
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -5792,7 +5834,7 @@ html.calm body .lsn .lsn-top:hover:not(.on){transform:none}
 
 <div class="hl-bar" id="hlBar" hidden role="toolbar" aria-label="Highlighter"><div class="hl-pan"><div class="hl-h"><b>🖍️ Highlighter</b><span id="hlState"></span><button type="button" class="hl-min" id="hlMin" aria-label="Minimize the highlighter panel" aria-expanded="true" title="Minimize">–</button></div><div class="hl-row"><button type="button" data-hl="y" class="sw y">Yellow</button><button type="button" data-hl="r" class="sw r">Red</button><button type="button" data-hl="b" class="sw b">Blue</button></div><div class="hl-row"><button type="button" data-hl="erase">🩹 Eraser</button><button type="button" data-hl="off">✋ Off</button></div><button type="button" id="hlClr" class="hl-clr">🧹 Remove all highlights in this topic</button><div class="hl-n" id="hlN"></div><small>Choose a color, then select text. Use the eraser and tap a highlight to remove it. Highlights are saved for each chapter.</small></div><button type="button" class="hl-tog" id="hlTog" aria-label="Open the highlighter" title="Highlighter">🖍️</button></div>
 
-<div class="app">
+<div class="app" inert>
 <!--scrim-in-app--><div class="scrim" id="scrim" hidden></div>
   <aside class="rail" id="rail" aria-label="Plates">
     <div class="brand">
@@ -5810,6 +5852,7 @@ html.calm body .lsn .lsn-top:hover:not(.on){transform:none}
         <button type="button" id="themeBtn">Day mode</button>
         <button type="button" id="grayBtn" aria-pressed="false">Grayscale</button>
         <button type="button" id="resetBtn">Reset</button>
+        <button type="button" id="imhAccessSignout" hidden>Sign out</button>
       </div>
     </div>
   </aside>
@@ -29352,6 +29395,122 @@ render();
  else inert();
  setTimeout(inert,1500); setTimeout(inert,4000);
 })();
+</script>
+<script id="imh-access-control">
+/* Restore the resident Access Code UI using the existing Cloudflare D1 enrolment API.
+   No independent password list, no guessed endpoints, and no progress/profile changes. */
+(function(){
+  'use strict';
+  var KEY='imh.access.code.v1';
+  var gate=document.getElementById('imhAccessGate'), form=document.getElementById('imhAccessForm'),
+      input=document.getElementById('imhAccessCode'), submit=document.getElementById('imhAccessSubmit'),
+      status=document.getElementById('imhAccessStatus'), app=document.querySelector('.app'),
+      signout=document.getElementById('imhAccessSignout');
+  if(!gate||!form||!input||!submit||!status||!app||!signout)return;
+  var code='', resident=null, busy=false, serial=0, lastCheck=0, expiryTimer=null, controller=null;
+  function read(){try{return sessionStorage.getItem(KEY)||''}catch(e){return ''}}
+  function save(value){try{sessionStorage.setItem(KEY,value)}catch(e){}}
+  function forget(){try{sessionStorage.removeItem(KEY)}catch(e){}}
+  function normalize(value){
+    var x=String(value||'').trim().toUpperCase().replace(/\s+/g,'');
+    if(/^[A-Z0-9]{8}$/.test(x))x=x.slice(0,4)+'-'+x.slice(4);
+    return x;
+  }
+  function message(text,error){
+    status.textContent=text||'';status.dataset.error=error?'true':'false';
+    input.setAttribute('aria-invalid',error?'true':'false');
+  }
+  function setBusy(value){
+    busy=value;submit.disabled=value;input.disabled=value;
+    submit.textContent=value?'Checking access…':'Enter program';
+  }
+  function lock(text,error,erase){
+    serial++;if(controller){controller.abort(); controller=null}
+    clearTimeout(expiryTimer);expiryTimer=null;
+    resident=null;code='';lastCheck=0;
+    if(erase)forget();
+    app.inert=true;document.body.classList.add('imh-access-locked');
+    gate.hidden=false;signout.hidden=true;
+    input.value='';setBusy(false);message(text,error);
+    try{input.focus()}catch(e){}
+  }
+  function scheduleExpiry(r){
+    clearTimeout(expiryTimer);expiryTimer=null;
+    var end=Number(r.expires_at);
+    if(r.expires_at==null||!Number.isFinite(end))return;
+    // A timeout longer than the platform limit is renewed; the server remains authoritative.
+    var remaining=end-Date.now();
+    expiryTimer=setTimeout(function(){if(resident)verify(code,false)},Math.max(30000,Math.min(2147000000,remaining+100)));
+  }
+  function unlock(r,c){
+    resident=r;code=c;lastCheck=Date.now();save(c);setBusy(false);message('',false);
+    input.value='';gate.hidden=true;app.inert=false;
+    document.body.classList.remove('imh-access-locked');signout.hidden=false;
+    signout.title='Sign out of '+String(r.name||'your resident account');
+    scheduleExpiry(r);
+  }
+  async function verify(value,interactive){
+    if(busy)return;
+    var candidate=normalize(value);
+    if(!candidate){message('Enter the code your trainer gave you.',true);try{input.focus()}catch(e){}return}
+    var ticket=++serial;
+    setBusy(true);if(!gate.hidden){message('Verifying your access code…',false)}
+    controller=new AbortController();
+    var timeout=setTimeout(function(){if(ticket===serial&&controller)controller.abort()},15000);
+    try{
+      var response=await fetch('/api/enrol',{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({code:candidate}),signal:controller.signal
+      });
+      var data=await response.json().catch(function(){return null});
+      if(ticket!==serial)return;
+      if(!response.ok||!data||!data.resident||data.resident.id==null||String(data.resident.code||'').trim().toUpperCase()!==candidate){
+        var rejected=response.status===401||response.status===403||response.status===404;
+        var reason=data&&typeof data.error==='string'?data.error:'Could not verify your access code. Please try again.';
+        lock(reason,true,rejected);return;
+      }
+      unlock(data.resident,candidate);
+    }catch(e){
+      if(ticket===serial)lock('Unable to connect to the access server. Check your internet connection and try again.',true,false);
+    }finally{
+      clearTimeout(timeout);
+      if(ticket===serial){controller=null;setBusy(false)}
+    }
+  }
+  form.addEventListener('submit',function(e){e.preventDefault();e.stopPropagation();verify(input.value,true)});
+  // Keep app-wide keyboard shortcuts from acting on the sign-in form.
+  gate.addEventListener('keydown',function(e){e.stopPropagation()});
+  gate.addEventListener('click',function(e){e.stopPropagation()});
+  gate.tabIndex=-1;
+  document.addEventListener('focusin',function(e){
+    if(!gate.hidden&&!gate.contains(e.target)){try{(busy?gate:input).focus()}catch(x){}}
+  });
+  document.addEventListener('keydown',function(e){
+    if(gate.hidden)return;
+    if(!gate.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();try{(busy?gate:input).focus()}catch(x){}return}
+    if(e.key==='Tab'&&!busy){
+      if(e.shiftKey&&e.target===input){e.preventDefault();submit.focus()}
+      else if(!e.shiftKey&&e.target===submit){e.preventDefault();input.focus()}
+    }
+  },true);
+  signout.addEventListener('click',function(e){
+    e.preventDefault();
+    if(confirm('Sign out of I.M. Handy? Your saved progress on this browser will not be deleted.')){
+      lock('You have signed out. Enter your access code to continue.',false,true);
+    }
+  });
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden&&resident&&!busy&&Date.now()-lastCheck>60000)verify(code,false);
+  });
+  window.addEventListener('pageshow',function(e){if(e.persisted&&resident&&!busy)verify(code,false)});
+  // Check continued account validity periodically while the page is visible.
+  setInterval(function(){if(resident&&!busy&&!document.hidden&&Date.now()-lastCheck>=300000)verify(code,false)},60000);
+  var remembered=read();
+  lock('',false,false);
+  if(remembered)verify(remembered,false);
+})();
+
 </script>
 </body>
 </html>
